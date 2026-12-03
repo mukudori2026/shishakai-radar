@@ -173,6 +173,7 @@ main {
   border: none;
   cursor: pointer;
 }
+.save-btn[aria-pressed="true"] { background: var(--navy); color: #FFFFFF; }
 .btn-sub {
   display: inline-flex;
   align-items: center;

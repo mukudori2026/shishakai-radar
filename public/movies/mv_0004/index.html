@@ -26,6 +26,7 @@
   }
   .status-picker button.selected { background: var(--navy); color: #fff; border-color: var(--navy); }
   .fav-btn[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .save-btn[aria-pressed="true"] { background: var(--navy); color: #fff; }
   .streaming-group { margin-bottom: 8px; }
 </style>
 </head>
@@ -50,7 +51,7 @@
   <h2 class="section-title">公式予告編</h2><div style="position:relative;padding-top:56.25%;"><iframe src="https://www.youtube.com/embed/z1peAbHnN7o" title="公式予告編" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allowfullscreen loading="lazy"></iframe></div>
 
   <h2 class="section-title">この作品の試写会・応募窓口</h2>
-  <div id="windows"><h3 style="margin:14px 0 4px;">試写会（2026年12月18日（金） 19:00）</h3><div class="window-card">
+  <div id="windows"><h3 style="margin:14px 0 4px;">試写会（2026年12月18日（金） 19:00）</h3><p><button class="btn-sub save-btn" data-save="sc_0004" aria-pressed="false">☆ 気になる試写会</button></p><div class="window-card">
     <p><strong>女の転職type 会員プレゼント</strong> <span class="meta">（女の転職type）</span></p>
     <p class="meta">締切： 2026年12月9日（水） ｜ 条件： 女の転職type会員限定（登録無料）／16歳未満の方は応募不可／お1人様1回まで</p>
     <p class="meta"><span class="tag">会員登録</span><span class="tag">フォーム入力</span></p>
@@ -95,6 +96,24 @@
     syncFav();
   });
   syncFav();
+
+  /* 気になる試写会：保存トグル（マイページ・一覧と共通） */
+  document.querySelectorAll("button.save-btn[data-save]").forEach(function (btn) {
+    var id = btn.getAttribute("data-save");
+    function syncSave() {
+      var on = state.savedScreenings.indexOf(id) >= 0;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "★ 気になる試写会に保存済み" : "☆ 気になる試写会";
+    }
+    btn.addEventListener("click", function () {
+      var i = state.savedScreenings.indexOf(id);
+      if (i >= 0) state.savedScreenings.splice(i, 1);
+      else state.savedScreenings.push(id);
+      SR.saveState(state);
+      syncSave();
+    });
+    syncSave();
+  });
 
   /* 応募状態：表示を localStorage と同期し、チップから変更できる */
   function syncChip(chip) {

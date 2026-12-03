@@ -26,6 +26,7 @@
   }
   .status-picker button.selected { background: var(--navy); color: #fff; border-color: var(--navy); }
   .fav-btn[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .save-btn[aria-pressed="true"] { background: var(--navy); color: #fff; }
   .streaming-group { margin-bottom: 8px; }
 </style>
 </head>
@@ -87,6 +88,24 @@
     syncFav();
   });
   syncFav();
+
+  /* 気になる試写会：保存トグル（マイページ・一覧と共通） */
+  document.querySelectorAll("button.save-btn[data-save]").forEach(function (btn) {
+    var id = btn.getAttribute("data-save");
+    function syncSave() {
+      var on = state.savedScreenings.indexOf(id) >= 0;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "★ 気になる試写会に保存済み" : "☆ 気になる試写会";
+    }
+    btn.addEventListener("click", function () {
+      var i = state.savedScreenings.indexOf(id);
+      if (i >= 0) state.savedScreenings.splice(i, 1);
+      else state.savedScreenings.push(id);
+      SR.saveState(state);
+      syncSave();
+    });
+    syncSave();
+  });
 
   /* 応募状態：表示を localStorage と同期し、チップから変更できる */
   function syncChip(chip) {

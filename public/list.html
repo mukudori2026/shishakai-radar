@@ -188,6 +188,7 @@
         '<div class="flex-grow"><h3><a href="/movies/' + esc(movie.id) + '/">' + esc(movie.title) + "</a></h3>" +
         '<p class="meta">' + esc(sc.type) + "：" + esc(dateText) + " ｜ " + place + " ｜ 対象：" + areaText + "</p>" +
         (progress ? '<p class="meta">進捗： ' + esc(progress) + "</p>" : "") +
+        '<p><button class="btn-sub save-btn" data-save="' + esc(sc.id) + '" aria-pressed="' + (state.savedScreenings.indexOf(sc.id) >= 0 ? "true" : "false") + '">' + (state.savedScreenings.indexOf(sc.id) >= 0 ? "★ 気になる試写会に保存済み" : "☆ 気になる試写会") + "</button></p>" +
         "</div></div>" + winHtml + "</article>";
     }).join("");
 
@@ -204,6 +205,18 @@
             drawCards(data);
           };
         });
+      });
+    });
+
+    /* 気になる試写会：保存トグル（マイページと共通の localStorage） */
+    wrap.querySelectorAll("button.save-btn[data-save]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-save");
+        var i = state.savedScreenings.indexOf(id);
+        if (i >= 0) state.savedScreenings.splice(i, 1);
+        else state.savedScreenings.push(id);
+        SR.saveState(state);
+        drawCards(data);
       });
     });
   }
