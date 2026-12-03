@@ -190,6 +190,7 @@
       if (d.validFrom && new Date(d.validFrom) > date) return;
       if (d.validTo && new Date(d.validTo) < date) return;
       if (d.weekdays && d.weekdays.length && d.weekdays.indexOf(date.getDay()) < 0) return;
+      if (d.monthDays && d.monthDays.length && d.monthDays.indexOf(date.getDate()) < 0) return;
       var price = d.price != null ? d.price : cinema.basePrice - (d.discountAmount || 0);
       if (price < best.price) best = { price: price, discount: d };
     });
