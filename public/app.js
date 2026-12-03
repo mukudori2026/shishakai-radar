@@ -117,17 +117,18 @@
     if (!win.deadlineAt) {
       return { label: "締切未確認", level: "unknown", closed: false, days: null };
     }
-    var dl = new Date(win.deadlineAt);
+    var dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(win.deadlineAt); /* 時刻未公表：その日の終わりまで有効として扱い、時刻は表示しない */
+    var dl = dateOnly ? new Date(win.deadlineAt + "T23:59:59+09:00") : new Date(win.deadlineAt);
     if (dl.getTime() < now.getTime()) {
       return { label: "締切終了", level: "closed", closed: true, days: null };
     }
     var days = diffDays(now, dl);
-    var time = formatTime(win.deadlineAt);
-    if (days === 0) return { label: "本日締切 " + time + "まで", level: "red", closed: false, days: 0 };
-    if (days === 1) return { label: "明日締切 " + time + "まで", level: "red", closed: false, days: 1 };
-    if (days <= 3) return { label: "あと" + days + "日（" + formatDate(win.deadlineAt) + " " + time + "）", level: "red", closed: false, days: days };
-    if (days <= 7) return { label: "あと" + days + "日（" + formatDate(win.deadlineAt) + " " + time + "）", level: "amber", closed: false, days: days };
-    return { label: formatDateFull(win.deadlineAt) + " " + time, level: "plain", closed: false, days: days };
+    var time = dateOnly ? "" : formatTime(win.deadlineAt);
+    if (days === 0) return { label: "本日締切" + (time ? " " + time + "まで" : ""), level: "red", closed: false, days: 0 };
+    if (days === 1) return { label: "明日締切" + (time ? " " + time + "まで" : ""), level: "red", closed: false, days: 1 };
+    if (days <= 3) return { label: "あと" + days + "日（" + formatDate(win.deadlineAt) + (time ? " " + time : "") + "）", level: "red", closed: false, days: days };
+    if (days <= 7) return { label: "あと" + days + "日（" + formatDate(win.deadlineAt) + (time ? " " + time : "") + "）", level: "amber", closed: false, days: days };
+    return { label: formatDateFull(win.deadlineAt) + (time ? " " + time : ""), level: "plain", closed: false, days: days };
   }
   /* 締切間近の対象：未応募・締切前・締切日時が判明している窓口のみ */
   function isDeadlineTarget(state, win, now) {

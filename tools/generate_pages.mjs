@@ -24,6 +24,7 @@ function formatDateFull(iso) {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${w}）`;
 }
 function formatDateTime(iso) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return formatDateFull(iso); /* 時刻未公表 */
   const d = new Date(iso);
   const hh = String(d.getHours()).padStart(2, "0");
   const mm = String(d.getMinutes()).padStart(2, "0");
