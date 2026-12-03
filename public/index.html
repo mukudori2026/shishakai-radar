@@ -82,7 +82,12 @@
     dealRows.sort(function (a, b) { return a.best.price - b.best.price; });
     var confirmedCount = (data.discounts || []).filter(function (d) { return SR.freshness(d, now) === "confirmed"; }).length;
     if (dealRows.length) {
-      var top = dealRows[0];
+      /* 見出しは「今日・誰でも（またはカード等の条件で）使える」特典から選ぶ。年齢条件など属性で決まる常時割引は一覧側にだけ出す */
+      var headlineRows = dealRows.filter(function (r) {
+        var d = r.best.discount;
+        return (d.weekdays || []).length || (d.monthDays || []).length || d.provider !== r.cinema.chain;
+      });
+      var top = (headlineRows.length ? headlineRows : dealRows)[0];
       html += section("本日のお得情報",
         '<article class="card"><p><strong>本日、' + esc(top.cinema.name) + "は『" + esc(top.best.discount.name) + "』で一般 " + top.best.price.toLocaleString("ja-JP") + "円</strong>（通常 " + top.cinema.basePrice.toLocaleString("ja-JP") + "円）</p>" +
         '<p class="meta">根拠： ' + esc(top.cinema.chain) + " ／ " + esc(top.best.discount.name) + " ／ 提供： " + esc(top.best.discount.provider) + "</p></article>");
