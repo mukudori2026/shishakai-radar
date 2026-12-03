@@ -131,8 +131,34 @@
       return screeningCard(data, sc, "");
     }).join(""));
 
-    /* 新作映画情報（公開日が近い順） */
-    var upcoming = data.movies.filter(function (m) { return m.releaseDate; }).sort(function (a, b) {
+    /* 配信開始の映画（見放題の開始日が近い順。開始済みは7日前まで。作品単位でまとめ、同日開始のサービスは併記） */
+    var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var streamRows = [];
+    data.movies.forEach(function (m) {
+      var starts = (m.streaming || []).filter(function (s) { return s.startDate && s.type === "flatrate"; })
+        .map(function (s) {
+          return { service: s.service, startDate: s.startDate, diff: Math.round((new Date(s.startDate + "T00:00:00+09:00") - todayStart) / 86400000) };
+        })
+        .filter(function (s) { return s.diff >= -7 && s.diff <= 31; })
+        .sort(function (a, b) { return a.diff - b.diff; });
+      if (!starts.length) return;
+      var first = starts[0];
+      var services = starts.filter(function (s) { return s.startDate === first.startDate; }).map(function (s) { return s.service; });
+      streamRows.push({ movie: m, startDate: first.startDate, diff: first.diff, services: services });
+    });
+    streamRows.sort(function (a, b) { return a.diff - b.diff; });
+    html += section("配信開始の映画", streamRows.slice(0, 5).map(function (r) {
+      var label = r.diff === 0 ? "本日配信開始" : SR.formatDateFull(r.startDate) + (r.diff > 0 ? " 配信開始" : " 配信開始（配信中）");
+      return '<article class="card"><div class="flex-row">' +
+        (r.movie.posterUrl ? '<img class="poster-sm" src="' + esc(r.movie.posterUrl) + '" alt="">' : '<div class="poster-sm"></div>') +
+        '<div class="flex-grow"><h3><a href="/movies/' + esc(r.movie.id) + '/">' + esc(r.movie.title) + "</a></h3>" +
+        '<p class="meta">' + esc(label) + "： " + esc(r.services.join("／")) + " 見放題</p></div></div></article>";
+    }).join(""));
+
+    /* 新作映画情報（これから劇場公開される作品を公開日が近い順） */
+    var upcoming = data.movies.filter(function (m) {
+      return m.releaseDate && new Date(m.releaseDate + "T00:00:00+09:00") >= new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }).sort(function (a, b) {
       return new Date(a.releaseDate) - new Date(b.releaseDate);
     });
     html += section("新作映画情報", upcoming.slice(0, 5).map(function (m) {
