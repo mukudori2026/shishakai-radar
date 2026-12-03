@@ -14,6 +14,27 @@
 <meta property="og:image" content="https://shishakai-radar.eek5121801.workers.dev/assets/ogp-default.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/style.css">
+<style>
+  .view-toggle { display: flex; gap: 6px; margin: 4px 0 6px; }
+  .view-toggle a {
+    flex: 1; text-align: center; padding: 9px 6px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); text-decoration: none; font-weight: 700; font-size: 13px;
+  }
+  .view-toggle a[aria-current="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .window-row { border-top: 1px solid var(--border); padding: 8px 0 2px; }
+  .window-row:first-of-type { border-top: none; }
+  .window-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .window-name { font-weight: 700; font-size: 13px; }
+  .status-picker { display: none; gap: 6px; flex-wrap: wrap; padding: 6px 0 8px; }
+  .status-picker.open { display: flex; }
+  .status-picker button {
+    min-height: 36px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 700;
+  }
+  .status-picker button.selected { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .cal-row { display: flex; gap: 12px; align-items: center; }
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -21,13 +42,17 @@
   <p class="site-concept">試写会も、映画も、お得に楽しもう。</p>
 </header>
 
-<main>
-  <h2 class="section-title">試写会・舞台挨拶</h2>
-  <p class="empty-note">この画面は次の実装段階で作成します。</p>
+<main id="main">
+  <nav class="view-toggle" aria-label="表示切替">
+    <a href="/list.html" id="tab-screenings">試写会・舞台挨拶</a>
+    <a href="/list.html?view=calendar" id="tab-calendar">公開カレンダー</a>
+  </nav>
+  <div id="content"></div>
 </main>
 
 <footer class="site-footer">
   <p>映画データの一部は TMDB の情報を利用しています。This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  <p class="small-note" id="cal-note" hidden>公開カレンダーには、TMDBに登録のない作品は掲載されません。</p>
 </footer>
 
 <nav class="tabbar">
@@ -35,5 +60,200 @@
   <a href="/list.html" aria-current="page">一覧</a>
   <a href="/mypage.html">マイページ</a>
 </nav>
+
+<script src="/app.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var view = params.get("view") === "calendar" ? "calendar" : "screenings";
+  document.getElementById("tab-screenings").setAttribute("aria-current", view === "screenings" ? "true" : "false");
+  document.getElementById("tab-calendar").setAttribute("aria-current", view === "calendar" ? "true" : "false");
+  document.getElementById("cal-note").hidden = view !== "calendar";
+
+  var state = SR.getState();
+  var root = document.getElementById("content");
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function movieById(movies, id) {
+    for (var i = 0; i < movies.length; i++) if (movies[i].id === id) return movies[i];
+    return null;
+  }
+
+  SR.loadAllData().then(function (data) {
+    if (view === "calendar") renderCalendar(data);
+    else renderScreenings(data);
+  }).catch(function () {
+    root.innerHTML = '<p class="empty-note">データを読み込めませんでした。</p>';
+  });
+
+  /* ============ 試写会・舞台挨拶 ============ */
+  var filters = { xOnly: false, repostOnly: false, deadlineSort: false };
+
+  function windowMatchesFilters(w) {
+    if (filters.xOnly && !(w.sns && w.sns.platform === "x") && w.method !== "x") return false;
+    if (filters.repostOnly) {
+      if (!w.sns) return false;
+      var a = w.sns.actions || [];
+      if (!(a.length === 1 && a[0] === "repost")) return false;
+    }
+    return true;
+  }
+
+  function renderScreenings(data) {
+    var bar = '<div class="filterbar">' +
+      '<span class="tag">地域： ' + (state.regions.length ? esc(state.regions.join("・")) : "全地域") + "</span>" +
+      '<a class="tag" href="/mypage.html" style="text-decoration:none;">地域設定</a>' +
+      '<button class="chip" data-filter="xOnly" aria-pressed="' + filters.xOnly + '">X応募のみ</button>' +
+      '<button class="chip" data-filter="repostOnly" aria-pressed="' + filters.repostOnly + '">リポストのみ</button>' +
+      '<button class="chip" data-filter="deadlineSort" aria-pressed="' + filters.deadlineSort + '">締切順</button>' +
+      "</div>";
+    root.innerHTML = bar + '<div id="cards"></div>';
+
+    root.querySelectorAll("[data-filter]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-filter");
+        filters[key] = !filters[key];
+        renderScreenings(data);
+      });
+    });
+    drawCards(data);
+  }
+
+  function drawCards(data) {
+    var now = new Date();
+    var wrap = document.getElementById("cards");
+    var items = data.screenings.filter(function (sc) {
+      return SR.matchesRegion(sc.area, state.regions);
+    }).map(function (sc) {
+      var wins = (sc.windows || []).filter(windowMatchesFilters);
+      return { screening: sc, windows: wins };
+    }).filter(function (item) {
+      return !(filters.xOnly || filters.repostOnly) || item.windows.length > 0;
+    });
+
+    if (filters.deadlineSort) {
+      items.forEach(function (item) {
+        var best = null;
+        item.screening.windows.forEach(function (w) {
+          if (SR.isDeadlineTarget(state, w, now) && (!best || new Date(w.deadlineAt) < new Date(best))) best = w.deadlineAt;
+        });
+        item.sortKey = best;
+      });
+      items.sort(function (a, b) {
+        if (a.sortKey && b.sortKey) return new Date(a.sortKey) - new Date(b.sortKey);
+        if (a.sortKey) return -1;
+        if (b.sortKey) return 1;
+        return 0;
+      });
+    }
+
+    if (!items.length) {
+      wrap.innerHTML = '<p class="empty-note">条件に合う試写会はありません。</p>';
+      return;
+    }
+
+    wrap.innerHTML = items.map(function (item) {
+      var sc = item.screening;
+      var movie = movieById(data.movies, sc.movieId);
+      if (!movie) return "";
+      var counts = SR.progressForScreening(state, sc);
+      var progress = SR.progressText(counts);
+      var areaText = sc.area && sc.area.scope === "regional" ? esc((sc.area.regions || []).join("・")) + "限定" : "全国";
+      var place = sc.format === "online" ? "オンライン" : esc(sc.venue || "会場未取得");
+      var dateText = sc.eventDate ? SR.formatDateFull(sc.eventDate) : "開催日未取得";
+
+      var winHtml = item.windows.map(function (w) {
+        var info = SR.deadlineInfo(w, now);
+        var status = SR.getWindowStatus(state, w.id);
+        var tags = (w.effortTags || []).map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
+        var sns = SR.snsTags(w).map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
+        var locked = info.closed && status === "none";
+        return '<div class="window-row">' +
+          '<div class="window-head"><span class="window-name">' + esc(w.name) + "</span>" +
+          '<button class="chip" data-status="' + status + '" data-window="' + esc(w.id) + '"' + (locked ? " disabled" : "") + ">" + SR.STATUS_LABEL[status] + "</button></div>" +
+          '<p class="meta"><span class="deadline level-' + info.level + '">' + esc(info.label) + "</span> ｜ " + esc(SR.EFFORT_LABEL[SR.estimateEffort(w)]) + "</p>" +
+          (tags || sns ? '<p class="meta">' + sns + tags + "</p>" : "") +
+          '<div class="status-picker" data-picker="' + esc(w.id) + '">' +
+          ["none", "applied", "won", "lost"].map(function (s) {
+            return '<button data-set="' + s + '" class="' + (s === status ? "selected" : "") + '">' + SR.STATUS_LABEL[s] + "</button>";
+          }).join("") + "</div></div>";
+      }).join("");
+
+      return '<article class="card"><div class="flex-row">' +
+        (movie.posterUrl ? '<img class="poster-sm" src="' + esc(movie.posterUrl) + '" alt="">' : '<div class="poster-sm"></div>') +
+        '<div class="flex-grow"><h3><a href="/movies/' + esc(movie.id) + '/">' + esc(movie.title) + "</a></h3>" +
+        '<p class="meta">' + esc(sc.type) + "：" + esc(dateText) + " ｜ " + place + " ｜ 対象：" + areaText + "</p>" +
+        (progress ? '<p class="meta">進捗： ' + esc(progress) + "</p>" : "") +
+        "</div></div>" + winHtml + "</article>";
+    }).join("");
+
+    /* 状態チップ：タップで選択肢を開き、その場で変更（リロード後も保持） */
+    wrap.querySelectorAll("button.chip[data-window]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var id = chip.getAttribute("data-window");
+        var picker = wrap.querySelector('[data-picker="' + id + '"]');
+        var open = picker.classList.toggle("open");
+        if (!open) return;
+        picker.querySelectorAll("button[data-set]").forEach(function (b) {
+          b.onclick = function () {
+            SR.setWindowStatus(state, id, b.getAttribute("data-set"));
+            drawCards(data);
+          };
+        });
+      });
+    });
+  }
+
+  /* ============ 公開カレンダー ============ */
+  var calPeriod = "all";
+  function renderCalendar(data) {
+    var chips = [["all", "すべて"], ["now_showing", "公開中"], ["this_week", "今週公開"], ["next_week", "来週公開"], ["upcoming", "公開予定"]];
+    root.innerHTML = '<div class="filterbar">' + chips.map(function (c) {
+      return '<button class="chip" data-period="' + c[0] + '" aria-pressed="' + (calPeriod === c[0]) + '">' + c[1] + "</button>";
+    }).join("") + '</div><div id="cal-list"></div>';
+    root.querySelectorAll("[data-period]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        calPeriod = btn.getAttribute("data-period");
+        renderCalendar(data);
+      });
+    });
+    drawCalendar(data);
+  }
+
+  function drawCalendar(data) {
+    var now = new Date();
+    var nowPlayingIds = data.movies.filter(function (m) { return m.nowPlaying && m.tmdbId; }).map(function (m) { return m.tmdbId; });
+    var hasScreening = {};
+    data.screenings.forEach(function (sc) { hasScreening[sc.movieId] = true; });
+
+    var rows = data.movies.map(function (m) {
+      return { movie: m, period: SR.releasePeriod(m.releaseDate, nowPlayingIds, m.tmdbId, now) };
+    }).filter(function (r) {
+      return r.period && (calPeriod === "all" || r.period === calPeriod);
+    }).sort(function (a, b) {
+      return new Date(a.movie.releaseDate) - new Date(b.movie.releaseDate);
+    });
+
+    var wrap = document.getElementById("cal-list");
+    if (!rows.length) {
+      wrap.innerHTML = '<p class="empty-note">この期間の作品はありません。</p>';
+      return;
+    }
+    wrap.innerHTML = rows.map(function (r) {
+      var m = r.movie;
+      return '<article class="card"><div class="cal-row">' +
+        (m.posterUrl ? '<img class="poster-sm" src="' + esc(m.posterUrl) + '" alt="">' : '<div class="poster-sm"></div>') +
+        '<div class="flex-grow"><h3><a href="/movies/' + esc(m.id) + '/">' + esc(m.title) + "</a></h3>" +
+        '<p class="meta">' + esc(SR.formatDateFull(m.releaseDate)) + " ｜ " + esc(SR.PERIOD_LABEL[r.period]) +
+        (hasScreening[m.id] ? ' <span class="badge-outline">試写会あり</span>' : "") +
+        "</p></div></div></article>";
+    }).join("");
+  }
+})();
+</script>
 </body>
 </html>
