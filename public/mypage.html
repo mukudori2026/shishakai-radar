@@ -6,6 +6,27 @@
 <title>マイページ｜試写会レーダー</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="/style.css">
+<style>
+  .window-row { border-top: 1px solid var(--border); padding: 8px 0 2px; }
+  .window-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .window-name { font-weight: 700; font-size: 13px; }
+  .status-picker { display: none; gap: 6px; flex-wrap: wrap; padding: 6px 0 8px; }
+  .status-picker.open { display: flex; }
+  .status-picker button {
+    min-height: 36px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 700;
+  }
+  .status-picker button.selected { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .check-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .check-chip {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+    padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); font-size: 13px; cursor: pointer;
+  }
+  .check-chip input { width: 18px; height: 18px; }
+  details.regions { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+  details.regions summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -13,9 +34,9 @@
   <p class="site-concept">試写会も、映画も、お得に楽しもう。</p>
 </header>
 
-<main>
+<main id="main">
   <h2 class="section-title">マイページ</h2>
-  <p class="empty-note">この画面は後の実装段階で作成します。</p>
+  <div id="content"><p class="empty-note">読み込み中…</p></div>
 </main>
 
 <nav class="tabbar">
@@ -23,5 +44,181 @@
   <a href="/list.html">一覧</a>
   <a href="/mypage.html" aria-current="page">マイページ</a>
 </nav>
+
+<script src="/app.js"></script>
+<script>
+(function () {
+  var state = SR.getState();
+  var root = document.getElementById("content");
+
+  var PREFECTURES = ["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+  var WALLET_OPTIONS = ["Pontaパス", "イオンカード", "auスマートパスプレミアム", "エポスカード", "楽天カード", "TOHOシネマズ会員", "イオンシネマ会員", "109シネマズ会員"];
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function movieById(movies, id) {
+    for (var i = 0; i < movies.length; i++) if (movies[i].id === id) return movies[i];
+    return null;
+  }
+
+  SR.loadAllData().then(function (data) {
+    render(data);
+  }).catch(function () {
+    root.innerHTML = '<p class="empty-note">データを読み込めませんでした。</p>';
+  });
+
+  function render(data) {
+    var now = new Date();
+    var html = "";
+
+    /* ---- 応募状況 ---- */
+    html += '<h3 class="section-title">応募状況</h3>';
+    var applied = data.screenings.filter(function (sc) {
+      return (sc.windows || []).some(function (w) { return SR.getWindowStatus(state, w.id) !== "none"; });
+    });
+    if (!applied.length) {
+      html += '<p class="empty-note">まだ応募記録はありません。一覧や作品ページで状態を変更すると、ここに表示されます。</p>';
+    } else {
+      html += applied.map(function (sc) {
+        var movie = movieById(data.movies, sc.movieId);
+        if (!movie) return "";
+        var counts = SR.progressForScreening(state, sc);
+        var rows = (sc.windows || []).map(function (w) {
+          var status = SR.getWindowStatus(state, w.id);
+          var info = SR.deadlineInfo(w, now);
+          var locked = info.closed && status === "none";
+          return '<div class="window-row"><div class="window-head"><span class="window-name">' + esc(w.name) + "</span>" +
+            '<button class="chip" data-status="' + status + '" data-window="' + esc(w.id) + '"' + (locked ? " disabled" : "") + ">" + SR.STATUS_LABEL[status] + "</button></div>" +
+            '<p class="meta"><span class="deadline level-' + info.level + '">' + esc(info.label) + "</span></p>" +
+            '<div class="status-picker" data-picker="' + esc(w.id) + '">' +
+            ["none", "applied", "won", "lost"].map(function (s) {
+              return '<button data-set="' + s + '" class="' + (s === status ? "selected" : "") + '">' + SR.STATUS_LABEL[s] + "</button>";
+            }).join("") + "</div></div>";
+        }).join("");
+        return '<article class="card"><h3><a href="/movies/' + esc(movie.id) + '/" style="text-decoration:none;">' + esc(movie.title) + "</a></h3>" +
+          '<p class="meta">進捗： ' + esc(SR.progressText(counts)) + "</p>" + rows + "</article>";
+      }).join("");
+    }
+
+    /* ---- お気に入り映画 ---- */
+    html += '<h3 class="section-title">お気に入り映画</h3>';
+    var favs = state.favoriteMovies.map(function (id) { return movieById(data.movies, id); }).filter(Boolean);
+    if (!favs.length) {
+      html += '<p class="empty-note">お気に入りはまだありません。作品ページの「お気に入り」ボタンで追加できます。</p>';
+    } else {
+      html += favs.map(function (m) {
+        return '<article class="card"><div class="flex-row">' +
+          (m.posterUrl ? '<img class="poster-sm" src="' + esc(m.posterUrl) + '" alt="">' : '<div class="poster-sm"></div>') +
+          '<div class="flex-grow"><h3><a href="/movies/' + esc(m.id) + '/">' + esc(m.title) + "</a></h3>" +
+          (m.releaseDate ? '<p class="meta">公開日： ' + esc(SR.formatDateFull(m.releaseDate)) + "</p>" : "") +
+          "</div></div></article>";
+      }).join("");
+    }
+
+    /* ---- 気になる試写会（締切が近い順） ---- */
+    html += '<h3 class="section-title">気になる試写会</h3>';
+    var saved = state.savedScreenings.map(function (id) {
+      for (var i = 0; i < data.screenings.length; i++) if (data.screenings[i].id === id) return data.screenings[i];
+      return null;
+    }).filter(Boolean);
+    saved.sort(function (a, b) {
+      function nearest(sc) {
+        var best = null;
+        (sc.windows || []).forEach(function (w) {
+          if (SR.isDeadlineTarget(state, w, now) && (!best || new Date(w.deadlineAt) < new Date(best))) best = w.deadlineAt;
+        });
+        return best;
+      }
+      var da = nearest(a), db = nearest(b);
+      if (da && db) return new Date(da) - new Date(db);
+      if (da) return -1;
+      if (db) return 1;
+      return 0;
+    });
+    if (!saved.length) {
+      html += '<p class="empty-note">保存した試写会はまだありません。</p>';
+    } else {
+      html += saved.map(function (sc) {
+        var movie = movieById(data.movies, sc.movieId);
+        if (!movie) return "";
+        return '<article class="card"><h3><a href="/movies/' + esc(movie.id) + '/" style="text-decoration:none;">' + esc(movie.title) + "</a></h3>" +
+          '<p class="meta">' + esc(sc.type) + (sc.eventDate ? "：" + esc(SR.formatDateFull(sc.eventDate)) : "") + "</p></article>";
+      }).join("");
+    }
+
+    /* ---- マイウォレット ---- */
+    html += '<h3 class="section-title">マイウォレット</h3>';
+    html += '<div class="card"><p class="meta" style="margin-top:0;">持っているサービス・カードを選んでください。割引の判定（Phase 2）で使います。</p><div class="check-grid">' +
+      WALLET_OPTIONS.map(function (name) {
+        var on = state.wallet.indexOf(name) >= 0;
+        return '<label class="check-chip"><input type="checkbox" data-wallet="' + esc(name) + '"' + (on ? " checked" : "") + ">" + esc(name) + "</label>";
+      }).join("") + "</div></div>";
+
+    /* ---- 希望地域 ---- */
+    html += '<h3 class="section-title">希望地域</h3>';
+    html += '<details class="regions"><summary>地域を選ぶ（未設定の場合は全地域を表示）</summary><div class="check-grid" style="margin-top:8px;">' +
+      ["オンライン"].concat(PREFECTURES).map(function (name) {
+        var on = state.regions.indexOf(name) >= 0;
+        return '<label class="check-chip"><input type="checkbox" data-region="' + esc(name) + '"' + (on ? " checked" : "") + ">" + esc(name) + "</label>";
+      }).join("") + "</div></details>";
+
+    /* ---- 通知設定（Phase 1は保存のみ） ---- */
+    html += '<h3 class="section-title">通知設定</h3>';
+    html += '<div class="card"><label class="check-chip"><input type="checkbox" id="notif-deadline"' +
+      (state.notifications.deadlineAlert ? " checked" : "") + "> 締切アラート</label>" +
+      '<p class="small-note">通知の送信は後のフェーズで対応します。Phase 1 では設定の保存のみです。</p></div>';
+
+
+    root.innerHTML = html;
+    wire(data);
+  }
+
+  function wire(data) {
+    root.querySelectorAll("button.chip[data-window]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var id = chip.getAttribute("data-window");
+        var picker = root.querySelector('[data-picker="' + id + '"]');
+        if (!picker) return;
+        var open = picker.classList.toggle("open");
+        if (!open) return;
+        picker.querySelectorAll("button[data-set]").forEach(function (b) {
+          b.onclick = function () {
+            SR.setWindowStatus(state, id, b.getAttribute("data-set"));
+            render(data);
+          };
+        });
+      });
+    });
+    root.querySelectorAll("input[data-wallet]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var name = input.getAttribute("data-wallet");
+        var i = state.wallet.indexOf(name);
+        if (input.checked && i < 0) state.wallet.push(name);
+        if (!input.checked && i >= 0) state.wallet.splice(i, 1);
+        SR.saveState(state);
+      });
+    });
+    root.querySelectorAll("input[data-region]").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var name = input.getAttribute("data-region");
+        var i = state.regions.indexOf(name);
+        if (input.checked && i < 0) state.regions.push(name);
+        if (!input.checked && i >= 0) state.regions.splice(i, 1);
+        SR.saveState(state);
+      });
+    });
+    var notif = document.getElementById("notif-deadline");
+    if (notif) {
+      notif.addEventListener("change", function () {
+        state.notifications.deadlineAlert = notif.checked;
+        SR.saveState(state);
+      });
+    }
+  }
+})();
+</script>
 </body>
 </html>
