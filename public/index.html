@@ -73,27 +73,28 @@
     var now = new Date();
     var html = "";
 
-    /* 本日のお得情報＋今日安く観る方法（Phase 2：確認済み割引のみ） */
+    /* 本日のお得情報＋今日安く観る方法（Phase 2：確認済み割引のみ）
+       見出し・一覧の代表価格は audience=all（年齢等の属性条件がない特典）から選ぶ。
+       属性条件つき特典（audience=limited）がさらに安い場合は注記として併記する */
+    var allDiscounts = (data.discounts || []).filter(function (d) { return d.audience !== "limited"; });
     var dealRows = [];
     (data.cinemas || []).forEach(function (cinema) {
-      var best = SR.cheapestPrice(cinema, data.discounts || [], now, now);
-      if (best.discount) dealRows.push({ cinema: cinema, best: best });
+      var best = SR.cheapestPrice(cinema, allDiscounts, now, now);
+      var bestAny = SR.cheapestPrice(cinema, data.discounts || [], now, now);
+      if (best.discount) dealRows.push({ cinema: cinema, best: best, bestAny: bestAny });
     });
     dealRows.sort(function (a, b) { return a.best.price - b.best.price; });
     var confirmedCount = (data.discounts || []).filter(function (d) { return SR.freshness(d, now) === "confirmed"; }).length;
     if (dealRows.length) {
-      /* 見出しは「今日・誰でも（またはカード等の条件で）使える」特典から選ぶ。年齢条件など属性で決まる常時割引は一覧側にだけ出す */
-      var headlineRows = dealRows.filter(function (r) {
-        var d = r.best.discount;
-        return (d.weekdays || []).length || (d.monthDays || []).length || d.provider !== r.cinema.chain;
-      });
-      var top = (headlineRows.length ? headlineRows : dealRows)[0];
+      var top = dealRows[0];
       html += section("本日のお得情報",
         '<article class="card"><p><strong>本日、' + esc(top.cinema.name) + "は『" + esc(top.best.discount.name) + "』で一般 " + top.best.price.toLocaleString("ja-JP") + "円</strong>（通常 " + top.cinema.basePrice.toLocaleString("ja-JP") + "円）</p>" +
         '<p class="meta">根拠： ' + esc(top.cinema.chain) + " ／ " + esc(top.best.discount.name) + " ／ 提供： " + esc(top.best.discount.provider) + "</p></article>");
       html += section("今日安く観る方法", dealRows.map(function (row) {
+        var extra = (row.bestAny.discount && row.bestAny.price < row.best.price)
+          ? '<p class="meta">条件に合えばさらに： ' + esc(row.bestAny.discount.name) + "で " + row.bestAny.price.toLocaleString("ja-JP") + "円（" + esc(row.bestAny.discount.conditions || "") + "）</p>" : "";
         return '<article class="card"><p><strong>' + esc(row.cinema.name) + "： 一般 " + row.best.price.toLocaleString("ja-JP") + "円</strong>（" + esc(row.best.discount.name) + "）</p>" +
-          '<p class="meta">' + esc(row.best.discount.conditions || "") + "</p></article>";
+          '<p class="meta">' + esc(row.best.discount.conditions || "") + "</p>" + extra + "</article>";
       }).join(""));
     } else if (!confirmedCount) {
       html += section("本日のお得情報", '<p class="empty-note">本日使える特典は確認中です</p>');
