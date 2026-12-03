@@ -3,3 +3,4 @@ Allow: /
 Disallow: /mypage.html
 
 Sitemap: https://shishakai-radar.eek5121801.workers.dev/sitemap.xml
+# deploy test 2026-12-03
