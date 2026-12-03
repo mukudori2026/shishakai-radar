@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /mypage.html
+
+Sitemap: https://shishakai-radar.eek5121801.workers.dev/sitemap.xml
