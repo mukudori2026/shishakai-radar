@@ -162,7 +162,7 @@
       if (!movie) return "";
       var counts = SR.progressForScreening(state, sc);
       var progress = SR.progressText(counts);
-      var areaText = sc.area && sc.area.scope === "regional" ? esc((sc.area.regions || []).join("・")) + "限定" : "全国";
+      var areaText = sc.area && sc.area.scope === "limited" ? esc((sc.area.regions || []).join("・")) + "限定" : "全国";
       var place = sc.format === "online" ? "オンライン" : esc(sc.venue || "会場未取得");
       var dateText = sc.eventDate ? SR.formatDateFull(sc.eventDate) : "開催日未取得";
 

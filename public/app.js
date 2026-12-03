@@ -174,7 +174,7 @@
   /* ---------- 地域判定（設計書8章：形式は地域判定に影響しない） ---------- */
   function matchesRegion(area, userRegions) {
     if (!userRegions || userRegions.length === 0) return true; /* 未設定時は全地域 */
-    if (!area || area.scope === "national") return true;
+    if (!area || area.scope === "nationwide") return true;
     return (area.regions || []).some(function (r) { return userRegions.indexOf(r) >= 0; });
   }
 
