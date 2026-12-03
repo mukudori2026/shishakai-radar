@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE_BASE = "https://shishakai-radar.eek5121801.workers.dev";
+const SITE_BASE = "https://shishakai-radar.mukudori2026.workers.dev";
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
