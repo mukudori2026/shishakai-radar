@@ -588,43 +588,46 @@ var MOVIES = {
     synopsis:"若さと美しさを取り戻す禁断の「物質」が、ひとりの女優の運命を狂わせていく。（あらすじはサンプル文です）" }
 };
 
-/* status: open | soon | closed / daysLeft は締切までの残り日数（サンプル） */
+/* 状態・残り日数・締切表示は deadlineAt（ISO形式）から表示時に自動計算する。
+   screeningId は試写会の単位（気になる保存の単位）、paid は有料フラグ（料金文字列では判定しない）。
+   earlyClosed は主催者発表による早期終了フラグで、出典 earlyClosedSource とセットで持つ。 */
 var EVENTS = [
-  { id:"ev_vote", movieId:"vote", kind:"完成披露試写会", window:"主催者公式フォーム", status:"soon", daysLeft:0,
-    deadline:"12月4日（金）23:59", eventDate:"12月18日（金）夕方", venue:"都内某所（当選者のみ通知）", seats:"30組60名",
+  { id:"ev_vote", movieId:"vote", screeningId:"scr_vote", kind:"完成披露試写会", window:"主催者公式フォーム", paid:false, deadlineAt:"2026-12-04T23:59:00+09:00",
+    eventDate:"12月18日（金）夕方", venue:"都内某所（当選者のみ通知）", seats:"30組60名",
     fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:false, online:true,
     source:"主催者公式ページ", checked:"12月4日 9:00確認" },
-  { id:"ev_hidamari", movieId:"hidamari", kind:"完成披露試写会", window:"映画情報サイト応募フォーム", status:"soon", daysLeft:3,
-    deadline:"12月7日（月）12:00", eventDate:"12月22日（火）夕方", venue:"都内某所（当選者のみ通知）", seats:"25組50名",
+  { id:"ev_hidamari", movieId:"hidamari", screeningId:"scr_hidamari", kind:"完成披露試写会", window:"映画情報サイト応募フォーム", paid:false, deadlineAt:"2026-12-07T12:00:00+09:00",
+    eventDate:"12月22日（火）夕方", venue:"都内某所（当選者のみ通知）", seats:"25組50名",
     fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:false, online:true,
     source:"応募窓口の公式ページ", checked:"12月4日 9:00確認" },
-  { id:"ev_unicorn", movieId:"unicorn", kind:"オンライン試写会", window:"配給会社公式サイト", status:"soon", daysLeft:3,
-    deadline:"12月7日（月）12:00", eventDate:"12月20日（日）〜12月27日（日）視聴期間", venue:"オンライン（自宅で視聴）", seats:"200名",
+  { id:"ev_unicorn", movieId:"unicorn", screeningId:"scr_unicorn", kind:"オンライン試写会", window:"配給会社公式サイト", paid:false, deadlineAt:"2026-12-07T12:00:00+09:00",
+    eventDate:"12月20日（日）〜12月27日（日）視聴期間", venue:"オンライン（自宅で視聴）", seats:"200名",
     fee:"無料", method:"WEBフォーム", effort:"かんたん（約2分）", stage:false, online:true,
     source:"配給会社公式サイト", checked:"12月4日 9:00確認" },
-  { id:"ev_tobira_web", movieId:"tobira", kind:"完成披露試写会", window:"anemo（WEB応募）", status:"soon", daysLeft:3,
-    deadline:"12月7日（月）23:59", eventDate:"12月19日（土）午後", venue:"都内某所（当選者のみ通知）", seats:"20組40名",
+  { id:"ev_tobira_web", movieId:"tobira", screeningId:"scr_tobira", kind:"完成披露試写会", window:"anemo（WEB応募）", paid:false, deadlineAt:"2026-12-07T23:59:00+09:00",
+    eventDate:"12月19日（土）午後", venue:"都内某所（当選者のみ通知）", seats:"20組40名",
     fee:"無料", method:"WEBフォーム", effort:"ふつう（会員登録あり）", stage:false, online:true,
     source:"anemo 公式ページ", checked:"12月4日 9:00確認" },
-  { id:"ev_tobira_x", movieId:"tobira", kind:"完成披露試写会", window:"anemo（X応募）", status:"soon", daysLeft:3,
-    deadline:"12月7日（月）23:59", eventDate:"12月19日（土）午後", venue:"都内某所（当選者のみ通知）", seats:"10組20名",
+  { id:"ev_tobira_x", movieId:"tobira", screeningId:"scr_tobira", kind:"完成披露試写会", window:"anemo（X応募）", paid:false, deadlineAt:"2026-12-07T23:59:00+09:00",
+    eventDate:"12月19日（土）午後", venue:"都内某所（当選者のみ通知）", seats:"10組20名",
     fee:"無料", method:"X（フォロー＆リポスト）", effort:"かんたん（約1分）", stage:false, online:true,
     source:"anemo 公式Xアカウントの告知", checked:"12月4日 9:00確認" },
-  { id:"ev_tobira_stage", movieId:"tobira", kind:"舞台挨拶付き試写会", window:"作品公式サイト", status:"open", daysLeft:5,
-    deadline:"12月9日（水）23:59", eventDate:"12月23日（水）夕方", venue:"都内劇場（当選者のみ通知）", seats:"40組80名",
+  { id:"ev_tobira_stage", movieId:"tobira", screeningId:"scr_tobira_stage", kind:"舞台挨拶付き試写会", window:"作品公式サイト", paid:false, deadlineAt:"2026-12-09T23:59:00+09:00",
+    eventDate:"12月23日（水）夕方", venue:"都内劇場（当選者のみ通知）", seats:"40組80名",
     fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:true, online:true,
     source:"作品公式サイト", checked:"12月4日 9:00確認" },
-  { id:"ev_katsujin", movieId:"katsujin", kind:"ジャパンプレミア", window:"映画情報サイト応募フォーム", status:"open", daysLeft:16,
-    deadline:"12月20日（日）23:59", eventDate:"2027年1月6日（水）夕方", venue:"都内某所（当選者のみ通知）", seats:"50組100名",
+  { id:"ev_katsujin", movieId:"katsujin", screeningId:"scr_katsujin", kind:"ジャパンプレミア", window:"映画情報サイト応募フォーム", paid:false, deadlineAt:"2026-12-20T23:59:00+09:00",
+    eventDate:"2027年1月6日（水）夕方", venue:"都内某所（当選者のみ通知）", seats:"50組100名",
     fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:true, online:true,
     source:"応募窓口の公式ページ", checked:"12月4日 9:00確認" },
-  { id:"ev_katsujin_toho", movieId:"katsujin", kind:"ジャパンプレミア（会員枠）", window:"TOHO ONE 会員枠", status:"open", daysLeft:16,
-    deadline:"12月20日（日）23:59", eventDate:"2027年1月6日（水）夕方", venue:"都内某所（当選者のみ通知）", seats:"TOHO ONE会員 20名",
+  { id:"ev_katsujin_toho", movieId:"katsujin", screeningId:"scr_katsujin", kind:"ジャパンプレミア（会員枠）", window:"TOHO ONE 会員枠", paid:false, deadlineAt:"2026-12-20T23:59:00+09:00",
+    eventDate:"2027年1月6日（水）夕方", venue:"都内某所（当選者のみ通知）", seats:"TOHO ONE会員 20名",
     fee:"無料（要会員登録）", method:"WEBフォーム", effort:"ふつう（会員ログイン）", stage:true, online:true,
     note:"映画情報サイト窓口と同一フォームのため、重複応募はできません。",
     source:"応募窓口の公式ページ", checked:"12月4日 9:00確認" },
-  { id:"ev_front_paid", movieId:"frontline", kind:"有料プレミア上映", window:"劇場チケット販売", status:"closed", daysLeft:-2,
-    deadline:"12月2日（水）23:59（販売終了）", eventDate:"12月10日（木）19:00", venue:"都内劇場", seats:"先着順",
+  { id:"ev_front_paid", movieId:"frontline", screeningId:"scr_frontline_paid", kind:"有料プレミア上映", window:"劇場チケット販売", paid:true, deadlineAt:"2026-12-08T23:59:00+09:00",
+    earlyClosed:true, earlyClosedSource:"劇場公式サイト（主催者発表：販売終了のお知らせ）",
+    eventDate:"12月10日（木）19:00", venue:"都内劇場", seats:"先着順",
     fee:"有料 ¥2,500", method:"劇場サイトで購入", effort:"購入手続き", stage:true, online:true,
     source:"劇場公式サイト", checked:"12月4日 9:00確認" }
 ];
@@ -650,17 +653,42 @@ function movie(id){ return MOVIES[id]; }
 function eventById(id){ for(var i=0;i<EVENTS.length;i++){ if(EVENTS[i].id===id) return EVENTS[i]; } return null; }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
+/* --- 締切・状態の自動計算（deadlineAt から表示時に算出する） --- */
+var WEEKDAYS = ["日","月","火","水","木","金","土"];
+function deadlineDate(ev){
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(ev.deadlineAt);
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+}
+function daysLeftOf(ev){
+  var now = new Date(), dl = deadlineDate(ev);
+  var a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var b = new Date(dl.getFullYear(), dl.getMonth(), dl.getDate());
+  return Math.round((b - a) / 86400000);
+}
+function statusOf(ev){
+  if(ev.earlyClosed) return "closed";
+  if(new Date() > deadlineDate(ev)) return "closed";
+  return daysLeftOf(ev) <= 3 ? "soon" : "open";
+}
+function deadlineText(ev){
+  var dl = deadlineDate(ev);
+  var hh = ("0" + dl.getHours()).slice(-2), mm = ("0" + dl.getMinutes()).slice(-2);
+  return (dl.getMonth() + 1) + "月" + dl.getDate() + "日（" + WEEKDAYS[dl.getDay()] + "）" + hh + ":" + mm;
+}
 function badgeHTML(ev){
-  if(ev.status==="soon") return '<span class="badge badge-soon">締切間近</span>';
-  if(ev.status==="closed") return '<span class="badge badge-closed">受付終了</span>';
+  var st = statusOf(ev);
+  if(st==="soon") return '<span class="badge badge-soon">締切間近</span>';
+  if(st==="closed") return '<span class="badge badge-closed">受付終了</span>';
   return '<span class="badge badge-open">応募受付中</span>';
 }
 function deadlineHTML(ev){
-  if(ev.status==="closed") return '<span class="deadline">締切：' + esc(ev.deadline) + '</span>';
-  var left = ev.daysLeft===0 ? "今日まで" : "あと" + ev.daysLeft + "日";
-  return '<span class="deadline' + (ev.status==="soon" ? " soon" : "") + '">締切：' + esc(ev.deadline) + ' <small>（' + left + '）</small></span>';
+  if(ev.earlyClosed) return '<span class="deadline">受付終了（主催者発表により早期終了）</span>';
+  var st = statusOf(ev);
+  if(st==="closed") return '<span class="deadline">締切：' + esc(deadlineText(ev)) + '</span>';
+  var left = daysLeftOf(ev)===0 ? "本日締切" : "あと" + daysLeftOf(ev) + "日";
+  return '<span class="deadline' + (st==="soon" ? " soon" : "") + '">締切：' + esc(deadlineText(ev)) + ' <small>（' + left + '）</small></span>';
 }
-function feeTag(ev){ return ev.fee.indexOf("無料")===0 ? '<span class="tag tag-free">' + esc(ev.fee) + '</span>' : '<span class="tag tag-paid">' + esc(ev.fee) + '</span>'; }
+function feeTag(ev){ return ev.paid ? '<span class="tag tag-paid">' + esc(ev.fee) + '</span>' : '<span class="tag tag-free">' + esc(ev.fee) + '</span>'; }
 function posterHTML(m, sizeCls){
   return '<div class="poster ' + m.cls + ' ' + sizeCls + '" aria-hidden="true">'
     + '<div><div class="p-genre">' + esc(m.genre) + '</div>'
@@ -676,31 +704,47 @@ var ICON_PIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stro
 
 /* --- 3 distinct action buttons --- */
 function applyBtnHTML(ev, block){
-  if(ev.status==="closed") return '<span class="btn btn-apply disabled' + (block?" btn-block":"") + '">受付は終了しました</span>';
+  var st = statusOf(ev);
+  /* 有料イベントは応募と混同しない文言にする */
+  if(ev.paid){
+    if(st==="closed") return '<span class="btn btn-apply disabled' + (block?" btn-block":"") + '">販売は終了しました</span>';
+    return '<a class="btn btn-apply' + (block?" btn-block":"") + '" href="#" data-action="official" data-id="' + ev.id + '">' + ICON_EXT + '公式チケット情報を見る</a>';
+  }
+  if(st==="closed") return '<span class="btn btn-apply disabled' + (block?" btn-block":"") + '">受付は終了しました</span>';
   return '<a class="btn btn-apply' + (block?" btn-block":"") + '" href="#" data-action="official" data-id="' + ev.id + '">' + ICON_EXT + '公式応募ページへ</a>';
 }
 function appliedBtnHTML(ev){
+  /* 有料イベントは応募済み管理の対象外なのでボタンを出さない */
+  if(ev.paid) return "";
   var on = !!state.applied[ev.id];
-  if(ev.status==="closed" && !on) return "";
+  if(statusOf(ev)==="closed" && !on) return "";
   return '<button class="btn btn-applied' + (on?" is-on":"") + '" data-action="toggle-applied" data-id="' + ev.id + '">' + (on ? ICON_CHECK + "応募済み" : "応募済みにする") + '</button>';
 }
+/* 「気になる」は試写会（screeningId）単位。data-id には screeningId を渡す */
 function interestBtnHTML(ev){
-  var on = !!state.interested[ev.id];
-  return '<button class="btn btn-interest' + (on?" is-on":"") + '" data-action="toggle-interest" data-id="' + ev.id + '">' + ICON_BM + (on ? "気になる登録済み" : "気になる") + '</button>';
+  var on = !!state.interested[ev.screeningId];
+  return '<button class="btn btn-interest' + (on?" is-on":"") + '" data-action="toggle-interest" data-id="' + ev.screeningId + '">' + ICON_BM + (on ? "気になる登録済み" : "気になる") + '</button>';
 }
 
-/* --- 作品単位の応募進捗：分母は「現在受付中の窓口数」のみ。受付終了の窓口は数えない --- */
-function movieProgress(mid){
-  var wins = EVENTS.filter(function(e){ return e.movieId===mid; });
-  var open = wins.filter(function(e){ return e.status!=="closed"; });
-  var applied = open.filter(function(e){ return state.applied[e.id]; }).length;
-  return { total: wins.length, open: open.length, applied: applied };
+/* --- 応募進捗：分母は「現在受付中の無料窓口数」のみ。
+       受付終了の窓口と有料イベントは分子・分母のどちらにも含めない --- */
+function screeningWindows(sid){ return EVENTS.filter(function(e){ return e.screeningId===sid; }); }
+function progressOf(wins){
+  var denom = wins.filter(function(e){ return !e.paid && statusOf(e)!=="closed"; });
+  if(!denom.length) return null;
+  return { applied: denom.filter(function(e){ return !!state.applied[e.id]; }).length, total: denom.length };
+}
+function progressTagHTML(wins){
+  var p = progressOf(wins);
+  if(p) return '<span class="tag tag-progress">' + p.applied + "/" + p.total + "応募済み</span>";
+  if(wins.length && wins.every(function(e){ return statusOf(e)==="closed"; })) return '<span class="tag">受付終了</span>';
+  return "";
 }
 function progressHTML(mid){
-  var p = movieProgress(mid);
-  if(p.total===0) return "";
-  if(p.open===0) return '<span class="tag">受付終了</span>';
-  return '<span class="tag tag-progress">' + p.applied + "/" + p.open + "応募済み</span>";
+  return progressTagHTML(EVENTS.filter(function(e){ return e.movieId===mid; }));
+}
+function screeningProgressHTML(sid){
+  return progressTagHTML(screeningWindows(sid));
 }
 
 /* --- 配信：サービス単位のレコードを作品ごとにまとめる --- */
@@ -756,8 +800,8 @@ function miniCardHTML(m, caption){
 
 /* ================= Render: home ================= */
 function renderHome(){
-  var urgent = EVENTS.filter(function(e){ return e.status==="soon"; });
-  var fresh = EVENTS.filter(function(e){ return e.status!=="closed"; }).slice(0,4);
+  var urgent = EVENTS.filter(function(e){ return statusOf(e)==="soon"; });
+  var fresh = EVENTS.filter(function(e){ return statusOf(e)!=="closed"; }).slice(0,4);
   $("#home-urgent").innerHTML = urgent.map(eventCardHTML).join("");
   $("#home-new").innerHTML = fresh.map(eventCardHTML).join("");
   $("#home-stream").innerHTML = streamMovieIds().map(function(mid){
@@ -774,16 +818,16 @@ function renderHome(){
 /* ================= Render: list ================= */
 function filteredEvents(){
   var list = EVENTS.slice();
-  if(currentFilter==="open") list = list.filter(function(e){ return e.status==="open"; });
-  if(currentFilter==="soon") list = list.filter(function(e){ return e.status==="soon"; });
-  if(currentFilter==="free") list = list.filter(function(e){ return e.fee.indexOf("無料")===0 && e.status!=="closed"; });
-  if(currentFilter==="online") list = list.filter(function(e){ return e.online && e.status!=="closed"; });
-  if(currentFilter==="stage") list = list.filter(function(e){ return e.stage && e.status!=="closed"; });
-  if(currentFilter==="closed") list = list.filter(function(e){ return e.status==="closed"; });
+  if(currentFilter==="open") list = list.filter(function(e){ return statusOf(e)==="open"; });
+  if(currentFilter==="soon") list = list.filter(function(e){ return statusOf(e)==="soon"; });
+  if(currentFilter==="free") list = list.filter(function(e){ return !e.paid && statusOf(e)!=="closed"; });
+  if(currentFilter==="online") list = list.filter(function(e){ return e.online && statusOf(e)!=="closed"; });
+  if(currentFilter==="stage") list = list.filter(function(e){ return e.stage && statusOf(e)!=="closed"; });
+  if(currentFilter==="closed") list = list.filter(function(e){ return statusOf(e)==="closed"; });
   var sort = $("#list-sort").value;
   list.sort(function(a,b){
     if(sort==="new") return EVENTS.indexOf(b) - EVENTS.indexOf(a);
-    var da = a.status==="closed" ? 9999 : a.daysLeft, db = b.status==="closed" ? 9999 : b.daysLeft;
+    var da = statusOf(a)==="closed" ? 9999 : daysLeftOf(a), db = statusOf(b)==="closed" ? 9999 : daysLeftOf(b);
     return da - db;
   });
   return list;
@@ -816,7 +860,7 @@ function renderWatch(){
 function renderEventDetail(ev){
   var m = movie(ev.movieId);
   var rows = [
-    ["応募締切", esc(ev.deadline)],
+    [ev.paid ? "販売締切" : "応募締切", esc(deadlineText(ev)) + (ev.earlyClosed ? "（主催者発表により早期終了）" : "")],
     ["開催日時", esc(ev.eventDate)],
     ["会場", esc(ev.venue)],
     ["募集人数", esc(ev.seats)],
@@ -826,10 +870,13 @@ function renderEventDetail(ev){
     ["応募窓口", esc(ev.window)]
   ].map(function(r){ return "<tr><th>" + r[0] + "</th><td>" + r[1] + "</td></tr>"; }).join("");
   var cd = "";
-  if(ev.status==="soon"){
-    cd = '<div class="countdown"><b>' + (ev.daysLeft===0 ? "本日締切" : "あと" + ev.daysLeft + "日") + '</b><span>締切は ' + esc(ev.deadline) + ' です。応募は公式ページから行ってください。</span></div>';
-  } else if(ev.status==="open"){
-    cd = '<div class="countdown" style="background:var(--green-bg);border-color:#bfe0cd"><b style="color:var(--green)">あと' + ev.daysLeft + '日</b><span style="color:#33523f">締切は ' + esc(ev.deadline) + ' です。</span></div>';
+  var st = statusOf(ev), dl = daysLeftOf(ev);
+  if(ev.earlyClosed){
+    cd = '<div class="countdown" style="background:var(--gray-bg);border-color:var(--line-strong)"><b style="color:var(--gray-badge)">受付終了</b><span style="color:var(--ink-2)">主催者発表により早期終了しました。当初の締切は ' + esc(deadlineText(ev)) + ' でした。</span></div>';
+  } else if(st==="soon"){
+    cd = '<div class="countdown"><b>' + (dl===0 ? "本日締切" : "あと" + dl + "日") + '</b><span>締切は ' + esc(deadlineText(ev)) + ' です。応募は公式ページから行ってください。</span></div>';
+  } else if(st==="open"){
+    cd = '<div class="countdown" style="background:var(--green-bg);border-color:#bfe0cd"><b style="color:var(--green)">あと' + dl + '日</b><span style="color:#33523f">締切は ' + esc(deadlineText(ev)) + ' です。</span></div>';
   }
   $("#event-detail").innerHTML =
     '<div class="detail-hero">'
@@ -843,12 +890,12 @@ function renderEventDetail(ev){
     +     applyBtnHTML(ev, false)
     +     '<div class="action-row">' + appliedBtnHTML(ev) + interestBtnHTML(ev) + '</div>'
     +   '</div>'
-    +   '<p class="action-note">「公式応募ページへ」が実際の応募です。「応募済みにする」は自分の記録用、「気になる」は締切チェック用で、役割が異なります。</p>'
+    +   '<p class="action-note">' + (ev.paid ? '有料イベントのため、「応募済み」の管理対象には含めません。「気になる」で保存はできます。チケットの購入は公式チケット情報から行ってください。' : '「公式応募ページへ」が実際の応募です。「応募済みにする」は自分の記録用、「気になる」は締切チェック用で、役割が異なります。') + '</p>'
     + '</div></div>'
     + '<div class="section"><div class="section-head"><h2>応募条件・詳細</h2></div>'
     + '<div class="panel"><table class="fact-table">' + rows + '</table></div>'
     + (ev.note ? '<div class="proto-note" style="margin-top:12px"><b>注意</b><span>' + esc(ev.note) + '</span></div>' : '')
-    + '<p class="source-line">出典：' + esc(ev.source) + '（' + esc(ev.checked) + '）<br>※ プロトタイプのため、リンク先はダミーです。確認できていない情報は掲載しない設計です。</p>'
+    + '<p class="source-line">出典：' + esc(ev.source) + '（' + esc(ev.checked) + '）' + (ev.earlyClosed ? '<br>早期終了の出典：' + esc(ev.earlyClosedSource) + '（' + esc(ev.checked) + '）' : '') + '<br>※ プロトタイプのため、リンク先はダミーです。確認できていない情報は掲載しない設計です。</p>'
     + '</div>'
     + '<div class="section"><div class="section-head"><h2>この作品について</h2><a class="more" href="#" data-action="open-movie" data-id="' + m.id + '">映画詳細を見る ›</a></div>'
     + '<div class="panel panel-pad"><p style="margin:0">' + esc(m.synopsis) + '</p></div></div>';
@@ -890,14 +937,42 @@ function renderMovieDetail(m){
 }
 
 /* ================= Render: mylist ================= */
+/* 「気になる」一覧は試写会（screeningId）単位で1枚にまとめ、窓口ごとの応募操作と進捗を付ける */
+function screeningCardHTML(sid){
+  var wins = screeningWindows(sid);
+  var first = wins[0];
+  var m = movie(first.movieId);
+  var openWins = wins.filter(function(e){ return statusOf(e)!=="closed"; });
+  var rep = openWins.length ? openWins.slice().sort(function(a,b){ return deadlineDate(a) - deadlineDate(b); })[0] : first;
+  var badge = openWins.length ? badgeHTML(rep) : '<span class="badge badge-closed">受付終了</span>';
+  var winRows = wins.map(function(w){
+    return '<div class="event-meta"><span>窓口：' + esc(w.window) + '</span><span>'
+      + (w.earlyClosed ? '受付終了（主催者発表により早期終了）' : '締切：' + esc(deadlineText(w)))
+      + '</span>' + appliedBtnHTML(w) + '</div>';
+  }).join("");
+  return '<article class="event-card" data-open-event="' + first.id + '" role="button" tabindex="0" aria-label="' + esc(m.title) + " " + esc(first.kind) + 'の詳細">'
+    + posterHTML(m, "poster-w")
+    + '<div class="event-card-main">'
+    +   '<div class="event-card-top">' + badge + '<span class="tag tag-dark">' + esc(first.kind) + '</span>' + (first.stage ? '<span class="tag">舞台挨拶あり</span>' : '') + '</div>'
+    +   '<h3 class="event-title">' + esc(m.title) + '</h3>'
+    +   '<div>' + deadlineHTML(rep) + '</div>'
+    +   '<div class="event-meta"><span>' + ICON_CAL + esc(first.eventDate) + '</span><span>' + ICON_PIN + esc(first.venue) + '</span></div>'
+    +   '<div class="event-tags">' + feeTag(first) + screeningProgressHTML(sid) + '<span class="tag">窓口' + wins.length + '件</span></div>'
+    +   winRows
+    +   '<div class="event-actions">' + interestBtnHTML(first) + '</div>'
+    + '</div>'
+    + '<span class="chev" aria-hidden="true">›</span>'
+    + '</article>';
+}
 function renderMylist(){
-  var intList = EVENTS.filter(function(e){ return state.interested[e.id]; });
-  var appList = EVENTS.filter(function(e){ return state.applied[e.id]; });
+  var intIds = Object.keys(state.interested).filter(function(k){ return state.interested[k]; });
+  /* 応募済みは窓口単位。有料イベントは応募済み管理に含めない */
+  var appList = EVENTS.filter(function(e){ return state.applied[e.id] && !e.paid; });
   var favList = Object.keys(state.favorites).filter(function(k){ return state.favorites[k]; }).map(movie);
-  $("#mylist-interested").innerHTML = intList.map(eventCardHTML).join("");
+  $("#mylist-interested").innerHTML = intIds.map(screeningCardHTML).join("");
   $("#mylist-applied").innerHTML = appList.map(eventCardHTML).join("");
   $("#mylist-favorites").innerHTML = favList.map(function(m){
-    var wins = EVENTS.filter(function(e){ return e.movieId===m.id && e.status!=="closed"; }).length;
+    var wins = EVENTS.filter(function(e){ return e.movieId===m.id && statusOf(e)!=="closed"; }).length;
     return '<article class="event-card" data-open-movie="' + m.id + '" role="button" tabindex="0">'
       + posterHTML(m, "poster-w")
       + '<div class="event-card-main"><div class="event-card-top"><span class="badge badge-open">お気に入り映画</span></div>'
@@ -907,16 +982,17 @@ function renderMylist(){
       + '<div class="event-actions"><button class="btn btn-fav is-on" data-action="toggle-fav" data-id="' + m.id + '">' + ICON_HEART + 'お気に入り登録済み</button></div>'
       + '</div><span class="chev" aria-hidden="true">›</span></article>';
   }).join("");
-  $("#empty-interested").style.display = intList.length ? "none" : "block";
+  $("#empty-interested").style.display = intIds.length ? "none" : "block";
   $("#empty-applied").style.display = appList.length ? "none" : "block";
   $("#empty-favorites").style.display = favList.length ? "none" : "block";
-  $("#cnt-interested").textContent = intList.length;
+  /* 気になる件数はマイリスト内セグメントの表示だけに使う */
+  $("#cnt-interested").textContent = intIds.length;
   $("#cnt-applied").textContent = appList.length;
   $("#cnt-favorites").textContent = favList.length;
+  /* タブのバッジは応募済み件数のみ。0件なら非表示 */
   var dot = $("#tab-dot");
-  var total = intList.length + appList.length;
-  dot.style.display = total ? "grid" : "none";
-  dot.textContent = total;
+  dot.style.display = appList.length ? "grid" : "none";
+  dot.textContent = appList.length;
 }
 function renderAll(){ renderHome(); renderList(); renderWatch(); renderMylist(); if(currentEvent) renderEventDetail(currentEvent); if(currentMovie && $("#view-movie").classList.contains("active")) renderMovieDetail(currentMovie); }
 
@@ -982,9 +1058,9 @@ document.addEventListener("keydown", function(e){
 $("#list-sort").addEventListener("change", renderList);
 $("#toast-undo").addEventListener("click", function(){ var f = toastUndoFn; hideToast(); if(f) f(); });
 
-/* Seed demo state so マイリスト isn't empty on first open */
-state.interested["ev_hidamari"] = true;
-state.interested["ev_katsujin"] = true;
+/* Seed demo state so マイリスト isn't empty on first open（気になるは試写会ID単位） */
+state.interested["scr_hidamari"] = true;
+state.interested["scr_katsujin"] = true;
 state.favorites["tobira"] = true;
 
 renderAll();
