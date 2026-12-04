@@ -99,6 +99,7 @@ img{max-width:100%;display:block}
 .section-head .sub{font-size:12.5px;color:var(--ink-3)}
 .section-head a.more{margin-left:auto;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;padding:8px 4px;min-height:36px;display:inline-flex;align-items:center}
 .section-head a.more:hover{text-decoration:underline}
+.section-head-stack{flex-direction:column;align-items:flex-start;gap:2px}
 
 /* ---------- Posters ---------- */
 .poster{
@@ -184,8 +185,8 @@ img{max-width:100%;display:block}
 .hrow::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
 .mini-card{scroll-snap-align:start;width:132px;flex:none;background:none;border:0;padding:0;text-align:left}
 .mini-card .poster{width:132px;margin-bottom:8px;box-shadow:var(--shadow)}
-.mini-card h3{font-size:13.5px;margin:0 0 2px;line-height:1.45;font-weight:700}
-.mini-card p{margin:0;font-size:11.5px;color:var(--ink-3)}
+.mini-card h3{font-size:13.5px;margin:0 0 2px;line-height:1.45;font-weight:700;height:2.9em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini-card p{margin:0;font-size:11.5px;color:var(--ink-3);line-height:1.65;min-height:3.3em}
 
 /* ---------- Info panels ---------- */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -418,7 +419,7 @@ footer .f-brand{font-weight:900;color:var(--ink-2);font-size:13px}
 
     <!-- 公開カレンダー -->
     <div class="section">
-      <div class="section-head"><h2>🗓️ まもなく公開</h2><span class="sub">劇場公開日が確定している作品</span></div>
+      <div class="section-head section-head-stack"><h2>🗓️ まもなく公開</h2><span class="sub">劇場公開日が確定している作品</span></div>
       <div class="hrow" id="home-soon"></div>
     </div>
 
