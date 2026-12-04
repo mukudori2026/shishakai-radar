@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>試写会レーダー 画面プロトタイプ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f6f7;
+  --surface:#ffffff;
+  --surface-2:#fafafa;
+  --line:#e6e6e8;
+  --line-strong:#d8d8dc;
+  --ink:#17181a;
+  --ink-2:#4b4d52;
+  --ink-3:#76787f;
+  --accent:#c93a2e;
+  --accent-dark:#a92d22;
+  --accent-soft:#fdf0ee;
+  --green:#14713f;
+  --green-bg:#e7f4ec;
+  --amber:#9a5b00;
+  --amber-bg:#fdf0d5;
+  --gray-badge:#5c5e63;
+  --gray-bg:#ececef;
+  --navy:#1d3557;
+  --radius:14px;
+  --radius-s:10px;
+  --shadow:0 1px 2px rgba(20,20,30,.05),0 8px 24px rgba(20,20,30,.06);
+  --shadow-lg:0 2px 6px rgba(20,20,30,.06),0 18px 40px rgba(20,20,30,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;
+  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  padding-bottom:0;
+}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit}
+img{max-width:100%;display:block}
+
+/* ---------- Top bar (PC) / compact header (mobile) ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;letter-spacing:.02em;white-space:nowrap}
+.brand-mark{width:32px;height:32px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none}
+.brand-mark svg{width:18px;height:18px}
+.brand small{display:block;font-size:10px;font-weight:500;color:var(--ink-3);letter-spacing:.14em;line-height:1}
+.topnav{display:none;gap:4px;margin-left:8px}
+.topnav button{
+  border:0;background:transparent;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:700;color:var(--ink-2);min-height:40px;
+}
+.topnav button:hover{background:var(--surface-2);color:var(--ink)}
+.topnav button.active{background:var(--ink);color:#fff}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.proto-pill{font-size:11px;font-weight:700;color:var(--amber);background:var(--amber-bg);border:1px solid #f0d9a0;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.search-desk{display:none;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 14px;height:40px;min-width:210px;color:var(--ink-3);font-size:13px}
+
+/* ---------- Layout ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 96px}
+.view{display:none}
+.view.active{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.view.active{animation:none} html{scroll-behavior:auto}}
+
+/* ---------- Prototype notice ---------- */
+.proto-note{
+  margin:16px 0 0;background:#fffbe9;border:1px solid #efe0ae;border-radius:var(--radius-s);
+  padding:10px 14px;font-size:12.5px;color:#6b5510;display:flex;gap:8px;align-items:flex-start;line-height:1.55;
+}
+.proto-note b{white-space:nowrap}
+
+/* ---------- Hero ---------- */
+.hero{padding:28px 0 6px}
+.hero h1{font-family:"Noto Serif JP",serif;font-size:clamp(26px,5.4vw,42px);line-height:1.35;margin:0 0 10px;font-weight:900;letter-spacing:.01em}
+.hero h1 .accent{color:var(--accent)}
+.hero p{margin:0;color:var(--ink-2);font-size:14.5px;max-width:620px}
+.hero-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 14px;min-width:104px}
+.stat b{display:block;font-size:20px;line-height:1.2}
+.stat span{font-size:11.5px;color:var(--ink-3);font-weight:500}
+.search-mobile{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:0 16px;height:46px;margin-top:18px;color:var(--ink-3);font-size:14px;box-shadow:var(--shadow)}
+
+/* ---------- Sections ---------- */
+.section{margin-top:34px}
+.section-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.section-head h2{font-size:19px;margin:0;font-weight:900;letter-spacing:.01em}
+.section-head .sub{font-size:12.5px;color:var(--ink-3)}
+.section-head a.more{margin-left:auto;font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;padding:8px 4px;min-height:36px;display:inline-flex;align-items:center}
+.section-head a.more:hover{text-decoration:underline}
+
+/* ---------- Posters ---------- */
+.poster{
+  border-radius:10px;overflow:hidden;position:relative;flex:none;color:#fff;
+  display:flex;flex-direction:column;justify-content:flex-end;padding:12px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);
+  aspect-ratio:2/3;
+}
+.poster .p-genre{font-size:9.5px;font-weight:700;letter-spacing:.18em;opacity:.85;text-transform:uppercase}
+.poster .p-title{font-family:"Noto Serif JP",serif;font-weight:900;line-height:1.3}
+.poster .p-sub{font-size:10px;opacity:.85;margin-top:3px}
+.poster-w{width:92px}
+.poster-w .p-title{font-size:14px}
+.poster-lg{width:150px}
+.poster-lg .p-title{font-size:21px}
+.p-katsudon{background:linear-gradient(160deg,#101623 0%,#1d3557 55%,#0b0f16 100%)}
+.p-hidamari{background:linear-gradient(165deg,#f6b73c 0%,#ef7d3c 60%,#d6543a 100%)}
+.p-unicorn{background:linear-gradient(160deg,#8fd8c8 0%,#5aa7d6 55%,#7a6fd0 100%)}
+.p-tobira{background:linear-gradient(165deg,#7ec3e8 0%,#3d7ab5 60%,#274b73 100%)}
+.p-vote{background:linear-gradient(160deg,#d63c30 0%,#a11f16 70%,#701209 100%)}
+.p-front{background:linear-gradient(160deg,#3c4a3a 0%,#6b7f5e 55%,#232d22 100%)}
+.p-shinjitsu{background:linear-gradient(160deg,#26262e 0%,#55566a 60%,#17171d 100%)}
+.p-substance{background:linear-gradient(160deg,#0e3b2e 0%,#177a54 55%,#07231a 100%)}
+
+/* ---------- Badges & tags ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;line-height:1.5;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.badge-open{color:var(--green);background:var(--green-bg)}
+.badge-soon{color:var(--amber);background:var(--amber-bg)}
+.badge-closed{color:var(--gray-badge);background:var(--gray-bg)}
+.badge-closed::before{background:var(--gray-badge)}
+.tag{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;border:1px solid var(--line-strong);color:var(--ink-2);background:var(--surface);white-space:nowrap}
+.tag-free{color:var(--green);border-color:#bfe0cd;background:var(--green-bg)}
+.tag-paid{color:#7a4b00;border-color:#ecd9ac;background:#fff8e6}
+.tag-dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.deadline{font-weight:700;font-size:13px}
+.deadline.soon{color:var(--accent)}
+.deadline small{font-weight:500;color:var(--ink-3)}
+
+/* ---------- Event cards (list rows) ---------- */
+.event-list{display:flex;flex-direction:column;gap:12px}
+.event-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px;display:flex;gap:14px;box-shadow:var(--shadow);text-align:left;width:100%;
+}
+.event-card-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.event-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.event-title{font-size:16.5px;font-weight:900;line-height:1.4;margin:0}
+.event-meta{font-size:12.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 14px}
+.event-meta span{display:inline-flex;align-items:center;gap:5px}
+.event-tags{display:flex;flex-wrap:wrap;gap:6px}
+.event-actions{display:flex;gap:8px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
+.chev{align-self:center;color:var(--ink-3);flex:none}
+
+/* ---------- Buttons: 3 roles, clearly distinct ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border-radius:10px;font-size:13.5px;font-weight:700;padding:9px 14px;min-height:42px;
+  border:1.5px solid transparent;text-decoration:none;transition:background .15s,border-color .15s,color .15s;
+}
+.btn svg{width:16px;height:16px;flex:none}
+/* 公式応募ページへ = 最も強い・塗り */
+.btn-apply{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-apply:hover{background:var(--accent-dark)}
+.btn-apply.disabled{background:var(--gray-bg);color:var(--gray-badge);border-color:var(--gray-bg);pointer-events:none}
+/* 応募済みにする = 枠線トグル */
+.btn-applied{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+.btn-applied:hover{border-color:var(--ink)}
+.btn-applied.is-on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* 気になる = 淡いトグル */
+.btn-interest{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.btn-interest:hover{border-color:var(--line-strong);color:var(--ink)}
+.btn-interest.is-on{background:#fff4d6;color:#7a5b00;border-color:#ecd27a}
+.btn-fav{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.btn-fav.is-on{background:#fdecec;color:var(--accent-dark);border-color:#f2b8b0}
+.btn-block{width:100%}
+.btn-lg{min-height:50px;font-size:15px;border-radius:12px}
+
+/* ---------- Horizontal scroll row (home) ---------- */
+.hrow{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.hrow::-webkit-scrollbar{height:6px}
+.hrow::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px}
+.mini-card{scroll-snap-align:start;width:132px;flex:none;background:none;border:0;padding:0;text-align:left}
+.mini-card .poster{width:132px;margin-bottom:8px;box-shadow:var(--shadow)}
+.mini-card h3{font-size:13.5px;margin:0 0 2px;line-height:1.45;font-weight:700}
+.mini-card p{margin:0;font-size:11.5px;color:var(--ink-3)}
+
+/* ---------- Info panels ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.panel-pad{padding:18px}
+.deal-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.deal{display:flex;gap:14px;align-items:center;padding:16px}
+.deal .deal-icon{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.deal .deal-icon svg{width:22px;height:22px}
+.deal h3{margin:0 0 2px;font-size:15px}
+.deal p{margin:0;font-size:12.5px;color:var(--ink-2)}
+.deal .price{margin-left:auto;text-align:right;flex:none}
+.deal .price b{font-size:19px;color:var(--accent)}
+.deal .price span{display:block;font-size:11px;color:var(--ink-3);text-decoration:line-through}
+
+/* ---------- Filter chips ---------- */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+.chip{
+  border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink-2);
+  border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;min-height:38px;
+}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.page-head{padding:26px 0 0}
+.page-head h1{font-size:24px;margin:0 0 6px;font-weight:900}
+.page-head p{margin:0;color:var(--ink-2);font-size:13.5px}
+.sort-row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-3);margin-bottom:12px}
+.sort-row select{margin-left:auto;border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;font-size:13px;background:var(--surface);color:var(--ink);min-height:38px;font-family:inherit}
+
+/* ---------- Detail pages ---------- */
+.back-btn{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;font-size:13.5px;font-weight:700;color:var(--ink-2);padding:10px 4px;min-height:44px;margin-top:8px}
+.back-btn:hover{color:var(--ink)}
+.detail-hero{display:flex;gap:18px;flex-wrap:wrap}
+.detail-hero-main{flex:1;min-width:240px}
+.detail-hero h1{font-size:clamp(22px,4.6vw,30px);margin:8px 0 6px;line-height:1.35;font-weight:900}
+.detail-hero .en{font-size:12px;color:var(--ink-3);letter-spacing:.06em}
+.fact-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.fact-table th,.fact-table td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.fact-table th{width:118px;color:var(--ink-3);font-weight:500;font-size:12.5px;background:var(--surface-2);white-space:nowrap}
+.fact-table tr:last-child th,.fact-table tr:last-child td{border-bottom:0}
+.countdown{
+  display:flex;align-items:center;gap:12px;background:var(--amber-bg);border:1px solid #f0d9a0;
+  border-radius:var(--radius-s);padding:12px 16px;margin:16px 0;
+}
+.countdown b{font-size:20px;color:#7a4b00}
+.countdown span{font-size:12.5px;color:#6b5510}
+.action-stack{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.action-row{display:flex;gap:10px}
+.action-row .btn{flex:1}
+.action-note{font-size:11.5px;color:var(--ink-3);text-align:center;margin:2px 0 0}
+.window-card{border:1px solid var(--line);border-radius:var(--radius-s);padding:14px;margin-bottom:10px;background:var(--surface)}
+.window-card h3{margin:0 0 4px;font-size:15px}
+.window-card .w-meta{font-size:12.5px;color:var(--ink-2);margin-bottom:10px}
+.source-line{font-size:11.5px;color:var(--ink-3);margin-top:14px;line-height:1.6}
+.source-line a{color:var(--ink-2);text-decoration:underline}
+.stream-row{display:flex;gap:10px;flex-wrap:wrap}
+.stream-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:10px;padding:9px 13px;font-size:13px;font-weight:700;background:var(--surface);min-height:42px}
+.stream-chip small{font-weight:500;color:var(--ink-3)}
+.pr-note{font-size:11px;color:var(--ink-3);margin-top:8px}
+
+/* ---------- Mylist ---------- */
+.seg{display:flex;background:var(--gray-bg);border-radius:12px;padding:4px;gap:4px;margin:16px 0 18px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 6px;font-size:13px;font-weight:700;color:var(--ink-2);min-height:42px}
+.seg button.active{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.seg button .cnt{font-size:11px;background:var(--gray-bg);border-radius:999px;padding:1px 7px;margin-left:4px}
+.seg button.active .cnt{background:var(--accent-soft);color:var(--accent-dark)}
+.empty{
+  text-align:center;padding:44px 20px;background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--radius);color:var(--ink-3);
+}
+.empty b{display:block;color:var(--ink-2);font-size:15px;margin-bottom:4px}
+.empty p{margin:0;font-size:13px}
+.mylist-note{font-size:12px;color:var(--ink-3);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 14px;margin-bottom:14px;line-height:1.6}
+
+/* ---------- Watch page ---------- */
+.watch-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.cinema-card{padding:16px}
+.cinema-card h3{margin:0 0 2px;font-size:15.5px}
+.cinema-card p{margin:0;font-size:12.5px;color:var(--ink-2)}
+.cinema-card .best{margin-top:10px;display:flex;align-items:baseline;gap:8px}
+.cinema-card .best b{font-size:22px;color:var(--accent)}
+.cinema-card .best span{font-size:12px;color:var(--ink-3)}
+
+/* ---------- Bottom tab bar (mobile) ---------- */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.98);
+  border-top:1px solid var(--line);display:flex;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbar button{
+  flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:9px 2px 7px;font-size:10.5px;font-weight:700;color:var(--ink-3);min-height:58px;position:relative;
+}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.active{color:var(--accent)}
+.tabbar button .dot{position:absolute;top:7px;right:calc(50% - 17px);background:var(--accent);color:#fff;font-size:9.5px;font-weight:900;min-width:17px;height:17px;border-radius:999px;display:grid;place-items:center;padding:0 4px}
+
+/* ---------- Footer ---------- */
+footer{border-top:1px solid var(--line);margin-top:48px;padding:22px 0 8px;color:var(--ink-3);font-size:12px;line-height:1.8}
+footer .f-brand{font-weight:900;color:var(--ink-2);font-size:13px}
+
+/* ---------- Desktop ---------- */
+@media (min-width:820px){
+  .topnav{display:flex}
+  .search-desk{display:flex}
+  .tabbar{display:none}
+  .wrap{padding:0 20px 40px}
+  .search-mobile{display:none}
+  .deal-grid{grid-template-columns:repeat(3,1fr)}
+  .watch-grid{grid-template-columns:repeat(2,1fr)}
+  .event-grid-pc{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .event-grid-pc .event-card{height:100%}
+  .poster-lg{width:190px}
+  .poster-lg .p-title{font-size:26px}
+  .action-stack{flex-direction:row;align-items:stretch}
+  .action-stack .btn-apply{flex:1.4}
+  .action-row{flex:1}
+}
+@media (max-width:819px){
+  .brand small{display:none}
+  .proto-pill{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== TOP BAR ===================== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 12 L19 5"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9"/><path d="M5 19a10 10 0 0 1 0-14"/><path d="M16.5 7.5a6.4 6.4 0 0 1 0 9"/></svg>
+      </span>
+      <span>試写会レーダー<small>SHISHAKAI RADAR</small></span>
+    </div>
+    <nav class="topnav" aria-label="メインナビゲーション">
+      <button data-nav="home" class="active">ホーム</button>
+      <button data-nav="list">試写会</button>
+      <button data-nav="watch">配信・映画館</button>
+      <button data-nav="mylist">マイリスト</button>
+    </nav>
+    <div class="topbar-right">
+      <span class="proto-pill">画面プロトタイプ</span>
+      <div class="search-desk" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+        映画・試写会を検索
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===================== VIEW: HOME ===================== -->
+  <section class="view active" id="view-home">
+    <div class="proto-note"><b>試作品</b><span>これは画面プロトタイプです。作品名・日程などの表示内容はすべてサンプルで、本番データとは接続していません。ボタン操作（気になる／応募済み／お気に入り）はこの画面内でのみ切り替わります。</span></div>
+
+    <div class="hero">
+      <h1>試写会も、映画も、<br><span class="accent">お得に</span>楽しもう。</h1>
+      <p>締切が近い試写会から、今日安く観られる映画館、見放題で配信が始まる作品まで。応募のし忘れと「高く観てしまった」をなくすためのレーダーです。</p>
+      <div class="search-mobile" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+        映画・試写会を検索
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><b>8件</b><span>応募受付中の窓口（5作品）</span></div>
+        <div class="stat"><b>本日 23:59</b><span>最短の締切（VOTE 住民会議）</span></div>
+        <div class="stat"><b>¥1,700</b><span>今日の最安鑑賞料金（イオンシネマ）</span></div>
+      </div>
+    </div>
+
+    <!-- 締切間近 -->
+    <div class="section">
+      <div class="section-head">
+        <h2>⏰ 締切間近</h2><span class="sub">締切まで3日以内・近い順</span>
+        <a class="more" href="#" data-goto="list">すべて見る ›</a>
+      </div>
+      <div class="event-list" id="home-urgent"></div>
+    </div>
+
+    <!-- 本日のお得情報 -->
+    <div class="section">
+      <div class="section-head"><h2>🎟️ 本日のお得情報</h2><span class="sub">12月4日（金）の料金</span></div>
+      <div class="deal-grid">
+        <div class="panel deal">
+          <span class="deal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2.5 2.5 0 0 0 0-5z"/><path d="M13 5v2M13 11v2M13 17v2"/></svg></span>
+          <div><h3>イオンシネマ</h3><p>イオンカード特典デー（金曜）</p></div>
+          <div class="price"><b>¥1,700</b><span>通常 ¥2,000</span></div>
+        </div>
+        <div class="panel deal">
+          <span class="deal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14M16 5v14"/></svg></span>
+          <div><h3>配信開始</h3><p>『#真相をお話しします』が見放題に</p></div>
+          <div class="price"><b>本日開始</b><span>Netflix / U-NEXT</span></div>
+        </div>
+        <div class="panel deal">
+          <span class="deal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+          <div><h3>応募は今日まで</h3><p>『VOTE 住民会議』完成披露試写会</p></div>
+          <div class="price"><b>23:59</b><span>本日締切</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新着試写会 -->
+    <div class="section">
+      <div class="section-head">
+        <h2>🎬 新着の試写会・舞台挨拶</h2>
+        <a class="more" href="#" data-goto="list">一覧へ ›</a>
+      </div>
+      <div class="event-list event-grid-pc" id="home-new"></div>
+    </div>
+
+    <!-- 配信開始の映画 -->
+    <div class="section">
+      <div class="section-head">
+        <h2>📺 配信開始の映画</h2><span class="sub">見放題の開始日順</span>
+        <a class="more" href="#" data-goto="watch">配信・映画館へ ›</a>
+      </div>
+      <div class="hrow" id="home-stream"></div>
+    </div>
+
+    <!-- 公開カレンダー -->
+    <div class="section">
+      <div class="section-head"><h2>🗓️ まもなく公開</h2><span class="sub">劇場公開日が確定している作品</span></div>
+      <div class="hrow" id="home-soon"></div>
+    </div>
+
+    <footer>
+      <div class="f-brand">試写会レーダー（画面プロトタイプ）</div>
+      試写会の応募は各主催者の公式ページから行ってください。本ページの「応募済み」はご自身の応募記録用ボタンです。<br>
+      配信・料金情報は確認できた公式情報のみを掲載する設計です（本プロトタイプの表示はサンプルです）。
+    </footer>
+  </section>
+
+  <!-- ===================== VIEW: LIST ===================== -->
+  <section class="view" id="view-list">
+    <div class="page-head">
+      <h1>試写会・イベント一覧</h1>
+      <p>応募窓口ごとに締切・条件を表示しています。同じ作品でも窓口によって締切や応募方法が異なります。</p>
+    </div>
+    <div class="chips" id="list-chips" role="group" aria-label="絞り込み">
+      <button class="chip active" data-filter="all">すべて</button>
+      <button class="chip" data-filter="open">受付中</button>
+      <button class="chip" data-filter="soon">締切間近（3日以内）</button>
+      <button class="chip" data-filter="free">無料</button>
+      <button class="chip" data-filter="online">オンライン応募</button>
+      <button class="chip" data-filter="stage">舞台挨拶あり</button>
+      <button class="chip" data-filter="closed">受付終了</button>
+    </div>
+    <div class="sort-row">
+      <span id="list-count"></span>
+      <select id="list-sort" aria-label="並び替え">
+        <option value="deadline">締切が近い順</option>
+        <option value="new">新着順</option>
+        <option value="event">開催日が近い順</option>
+      </select>
+    </div>
+    <div class="event-list event-grid-pc" id="list-all"></div>
+    <div class="empty" id="list-empty" style="display:none"><b>該当する試写会がありません</b><p>絞り込み条件を変えてお試しください。</p></div>
+  </section>
+
+  <!-- ===================== VIEW: EVENT DETAIL ===================== -->
+  <section class="view" id="view-event">
+    <button class="back-btn" data-goto="list">‹ 試写会一覧に戻る</button>
+    <div id="event-detail"></div>
+  </section>
+
+  <!-- ===================== VIEW: MOVIE DETAIL ===================== -->
+  <section class="view" id="view-movie">
+    <button class="back-btn" data-goto="home">‹ 戻る</button>
+    <div id="movie-detail"></div>
+  </section>
+
+  <!-- ===================== VIEW: WATCH ===================== -->
+  <section class="view" id="view-watch">
+    <div class="page-head">
+      <h1>配信・映画館</h1>
+      <p>見放題で観られる作品と、映画館で安く観る方法をまとめています。</p>
+    </div>
+
+    <div class="section" style="margin-top:22px">
+      <div class="section-head"><h2>📺 配信開始の映画</h2><span class="sub">開始日が確定した見放題のみ</span></div>
+      <div class="event-list" id="watch-stream"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-head"><h2>🎟️ 今日安く観る方法</h2><span class="sub">12月4日（金）</span></div>
+      <div class="watch-grid">
+        <div class="panel cinema-card">
+          <h3>イオンシネマ</h3>
+          <p>基本料金 ¥2,000 ／ 金曜はイオンカード特典が最安</p>
+          <div class="best"><b>¥1,700</b><span>イオンカード特典（要カード提示）</span></div>
+          <div class="event-tags" style="margin-top:10px">
+            <span class="tag">感謝デー ¥1,100（毎月1日等）</span>
+            <span class="tag">ハッピーマンデー ¥1,200</span>
+            <span class="tag">ファーストデイ ¥1,200</span>
+          </div>
+        </div>
+        <div class="panel cinema-card">
+          <h3>最安シミュレーション</h3>
+          <p>観たい作品と曜日から、その日の最安チェーンを表示する想定の枠です。</p>
+          <div class="best"><b>¥1,100〜</b><span>サービスデーを狙う場合</span></div>
+          <div class="event-tags" style="margin-top:10px">
+            <span class="tag">年齢条件のある割引は見出し価格に含めない</span>
+          </div>
+        </div>
+      </div>
+      <p class="pr-note">※ 本プロトタイプでは料金はサンプル表示です。本番では各チェーン公式の料金ページで確認した情報のみを掲載します。</p>
+    </div>
+  </section>
+
+  <!-- ===================== VIEW: MYLIST ===================== -->
+  <section class="view" id="view-mylist">
+    <div class="page-head">
+      <h1>マイリスト</h1>
+      <p>試写会の「気になる」と映画の「お気に入り」は別々に管理されます。</p>
+    </div>
+    <div class="seg" role="tablist" aria-label="マイリスト切り替え">
+      <button class="active" data-seg="interested">気になる試写会<span class="cnt" id="cnt-interested">0</span></button>
+      <button data-seg="applied">応募済み<span class="cnt" id="cnt-applied">0</span></button>
+      <button data-seg="favorites">お気に入り映画<span class="cnt" id="cnt-favorites">0</span></button>
+    </div>
+
+    <div id="seg-interested">
+      <div class="mylist-note">📌 <b>気になる試写会</b>：締切を追いたい試写会のブックマークです。応募したかどうかとは別に管理します。</div>
+      <div class="event-list" id="mylist-interested"></div>
+      <div class="empty" id="empty-interested"><b>気になる試写会はまだありません</b><p>試写会カードの「気になる」を押すと、ここに集まります。</p></div>
+    </div>
+
+    <div id="seg-applied" style="display:none">
+      <div class="mylist-note">✅ <b>応募済み</b>：公式ページで応募を終えたら「応募済みにする」を押して記録します。状態は「未応募／応募済み」の2つだけです。</div>
+      <div class="event-list" id="mylist-applied"></div>
+      <div class="empty" id="empty-applied"><b>応募済みの試写会はまだありません</b><p>応募を終えた試写会は、詳細画面で「応募済みにする」を押してください。</p></div>
+    </div>
+
+    <div id="seg-favorites" style="display:none">
+      <div class="mylist-note">♥ <b>お気に入り映画</b>：作品そのものへのお気に入りです。試写会の「気になる」とは別管理で、配信開始や新しい試写会のチェックに使います。</div>
+      <div class="event-list" id="mylist-favorites"></div>
+      <div class="empty" id="empty-favorites"><b>お気に入りの映画はまだありません</b><p>映画詳細の「お気に入り」を押すと、ここに集まります。</p></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===================== BOTTOM TAB BAR (mobile) ===================== -->
+<nav class="tabbar" aria-label="タブナビゲーション">
+  <button data-nav="home" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+    ホーム
+  </button>
+  <button data-nav="list">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14M16 5v14"/></svg>
+    試写会
+    <span class="dot" id="tab-dot" style="display:none">0</span>
+  </button>
+  <button data-nav="watch">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M10 10l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+    配信・映画館
+  </button>
+  <button data-nav="mylist">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+    マイリスト
+  </button>
+</nav>
+
+<script>
+/* ================= Sample data (prototype only) ================= */
+var MOVIES = {
+  katsujin: { id:"katsujin", title:"殺人の門", en:"THE GATE OF MURDER", genre:"サスペンス", cls:"p-katsudon", year:"2027年1月公開予定", runtime:"未定", director:"—", cast:"—",
+    synopsis:"閉ざされた山荘で起きた密室殺人。招かれた6人の客全員に動機があり、全員にアリバイがあった——。本格ミステリの俊英が放つ、密室ものの新機軸。（あらすじはサンプル文です）" },
+  hidamari: { id:"hidamari", title:"陽だまりの歌が聴こえる", en:"A SONG IN THE SUNLIGHT", genre:"ドラマ／音楽", cls:"p-hidamari", year:"2027年2月公開予定", runtime:"118分", director:"—", cast:"—",
+    synopsis:"小さな港町の合唱部を舞台に、歌うことをやめた少女と、歌しか知らない老教師の一年を描く音楽ドラマ。（あらすじはサンプル文です）" },
+  unicorn: { id:"unicorn", title:"ユニコーンを轢いた", en:"I HIT A UNICORN", genre:"コメディ", cls:"p-unicorn", year:"2027年3月公開予定", runtime:"102分", director:"—", cast:"—",
+    synopsis:"深夜の国道で「ユニコーン」を轢いてしまった配達員と、それを隠そうとする町の人々のドタバタコメディ。（あらすじはサンプル文です）" },
+  tobira: { id:"tobira", title:"とびらをあけたら", en:"OPEN THE DOOR", genre:"ファンタジー", cls:"p-tobira", year:"2027年1月公開予定", runtime:"95分", director:"—", cast:"—",
+    synopsis:"祖母の家の引き出しを開けるたび、違う時代の誰かと文通ができる——不思議な扉をめぐる家族の物語。（あらすじはサンプル文です）" },
+  vote: { id:"vote", title:"VOTE 住民会議", en:"VOTE: THE TOWN MEETING", genre:"社会派ドラマ", cls:"p-vote", year:"2027年2月公開予定", runtime:"126分", director:"—", cast:"—",
+    synopsis:"合併をめぐる住民投票の前夜、公民館に集まった12人の本音がぶつかり合う一夜の群像劇。（あらすじはサンプル文です）" },
+  frontline: { id:"frontline", title:"フロントライン", en:"FRONTLINE", genre:"ドラマ", cls:"p-front", year:"劇場公開済み", runtime:"129分", director:"—", cast:"—",
+    synopsis:"未知の事態に最前線で向き合った人々の実話をもとにしたドラマ。（あらすじはサンプル文です）" },
+  shinjitsu: { id:"shinjitsu", title:"#真相をお話しします", en:"THE TRUTH", genre:"ミステリ", cls:"p-shinjitsu", year:"劇場公開済み", runtime:"118分", director:"豊島圭介", cast:"—",
+    synopsis:"生配信チャンネルで次々と明かされる「真相」。その裏側にある本当の事件とは。（あらすじはサンプル文です）" },
+  substance: { id:"substance", title:"サブスタンス", en:"THE SUBSTANCE", genre:"スリラー", cls:"p-substance", year:"2025年5月公開", runtime:"141分", director:"—", cast:"—",
+    synopsis:"若さと美しさを取り戻す禁断の「物質」が、ひとりの女優の運命を狂わせていく。（あらすじはサンプル文です）" }
+};
+
+/* status: open | soon | closed / daysLeft は締切までの残り日数（サンプル） */
+var EVENTS = [
+  { id:"ev_vote", movieId:"vote", kind:"完成披露試写会", window:"主催者公式フォーム", status:"soon", daysLeft:0,
+    deadline:"12月4日（金）23:59", eventDate:"12月18日（金）夕方", venue:"都内某所（当選者のみ通知）", seats:"30組60名",
+    fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:false, online:true,
+    source:"主催者公式ページ", checked:"12月4日 9:00確認" },
+  { id:"ev_hidamari", movieId:"hidamari", kind:"完成披露試写会", window:"映画情報サイト応募フォーム", status:"soon", daysLeft:3,
+    deadline:"12月7日（月）12:00", eventDate:"12月22日（火）夕方", venue:"都内某所（当選者のみ通知）", seats:"25組50名",
+    fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:false, online:true,
+    source:"応募窓口の公式ページ", checked:"12月4日 9:00確認" },
+  { id:"ev_unicorn", movieId:"unicorn", kind:"オンライン試写会", window:"配給会社公式サイト", status:"soon", daysLeft:3,
+    deadline:"12月7日（月）12:00", eventDate:"12月20日（日）〜12月27日（日）視聴期間", venue:"オンライン（自宅で視聴）", seats:"200名",
+    fee:"無料", method:"WEBフォーム", effort:"かんたん（約2分）", stage:false, online:true,
+    source:"配給会社公式サイト", checked:"12月4日 9:00確認" },
+  { id:"ev_tobira_web", movieId:"tobira", kind:"完成披露試写会", window:"anemo（WEB応募）", status:"soon", daysLeft:3,
+    deadline:"12月7日（月）23:59", eventDate:"12月19日（土）午後", venue:"都内某所（当選者のみ通知）", seats:"20組40名",
+    fee:"無料", method:"WEBフォーム", effort:"ふつう（会員登録あり）", stage:false, online:true,
+    source:"anemo 公式ページ", checked:"12月4日 9:00確認" },
+  { id:"ev_tobira_x", movieId:"tobira", kind:"完成披露試写会", window:"anemo（X応募）", status:"soon", daysLeft:3,
+    deadline:"12月7日（月）23:59", eventDate:"12月19日（土）午後", venue:"都内某所（当選者のみ通知）", seats:"10組20名",
+    fee:"無料", method:"X（フォロー＆リポスト）", effort:"かんたん（約1分）", stage:false, online:true,
+    source:"anemo 公式Xアカウントの告知", checked:"12月4日 9:00確認" },
+  { id:"ev_tobira_stage", movieId:"tobira", kind:"舞台挨拶付き試写会", window:"作品公式サイト", status:"open", daysLeft:5,
+    deadline:"12月9日（水）23:59", eventDate:"12月23日（水）夕方", venue:"都内劇場（当選者のみ通知）", seats:"40組80名",
+    fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:true, online:true,
+    source:"作品公式サイト", checked:"12月4日 9:00確認" },
+  { id:"ev_katsujin", movieId:"katsujin", kind:"ジャパンプレミア", window:"映画情報サイト応募フォーム", status:"open", daysLeft:16,
+    deadline:"12月20日（日）23:59", eventDate:"2027年1月6日（水）夕方", venue:"都内某所（当選者のみ通知）", seats:"50組100名",
+    fee:"無料", method:"WEBフォーム", effort:"かんたん（約3分）", stage:true, online:true,
+    source:"応募窓口の公式ページ", checked:"12月4日 9:00確認" },
+  { id:"ev_katsujin_toho", movieId:"katsujin", kind:"ジャパンプレミア（会員枠）", window:"TOHO ONE 会員枠", status:"open", daysLeft:16,
+    deadline:"12月20日（日）23:59", eventDate:"2027年1月6日（水）夕方", venue:"都内某所（当選者のみ通知）", seats:"TOHO ONE会員 20名",
+    fee:"無料（要会員登録）", method:"WEBフォーム", effort:"ふつう（会員ログイン）", stage:true, online:true,
+    note:"映画情報サイト窓口と同一フォームのため、重複応募はできません。",
+    source:"応募窓口の公式ページ", checked:"12月4日 9:00確認" },
+  { id:"ev_front_paid", movieId:"frontline", kind:"有料プレミア上映", window:"劇場チケット販売", status:"closed", daysLeft:-2,
+    deadline:"12月2日（水）23:59（販売終了）", eventDate:"12月10日（木）19:00", venue:"都内劇場", seats:"先着順",
+    fee:"有料 ¥2,500", method:"劇場サイトで購入", effort:"購入手続き", stage:true, online:true,
+    source:"劇場公式サイト", checked:"12月4日 9:00確認" }
+];
+
+var STREAMING = [
+  { movieId:"shinjitsu", service:"Netflix / U-NEXT", start:"12月5日（土）配信開始", note:"見放題" },
+  { movieId:"frontline", service:"Netflix / U-NEXT", start:"12月12日（土）配信開始", note:"見放題" },
+  { movieId:"substance", service:"Netflix / U-NEXT", start:"12月19日（土）配信開始", note:"見放題" }
+];
+
+/* ================= In-memory state (prototype: not persisted) ================= */
+var state = { interested:{}, applied:{}, favorites:{} };
+var currentEvent = null, currentFilter = "all", currentSeg = "interested";
+
+/* ================= Helpers ================= */
+function $(s){ return document.querySelector(s); }
+function $all(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function movie(id){ return MOVIES[id]; }
+function eventById(id){ for(var i=0;i<EVENTS.length;i++){ if(EVENTS[i].id===id) return EVENTS[i]; } return null; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+function badgeHTML(ev){
+  if(ev.status==="soon") return '<span class="badge badge-soon">締切間近</span>';
+  if(ev.status==="closed") return '<span class="badge badge-closed">受付終了</span>';
+  return '<span class="badge badge-open">応募受付中</span>';
+}
+function deadlineHTML(ev){
+  if(ev.status==="closed") return '<span class="deadline">締切：' + esc(ev.deadline) + '</span>';
+  var left = ev.daysLeft===0 ? "今日まで" : "あと" + ev.daysLeft + "日";
+  return '<span class="deadline' + (ev.status==="soon" ? " soon" : "") + '">締切：' + esc(ev.deadline) + ' <small>（' + left + '）</small></span>';
+}
+function feeTag(ev){ return ev.fee.indexOf("無料")===0 ? '<span class="tag tag-free">' + esc(ev.fee) + '</span>' : '<span class="tag tag-paid">' + esc(ev.fee) + '</span>'; }
+function posterHTML(m, sizeCls){
+  return '<div class="poster ' + m.cls + ' ' + sizeCls + '" aria-hidden="true">'
+    + '<div><div class="p-genre">' + esc(m.genre) + '</div>'
+    + '<div class="p-title">' + esc(m.title) + '</div>'
+    + '<div class="p-sub">' + esc(m.en) + '</div></div></div>';
+}
+var ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>';
+var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg>';
+var ICON_BM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>';
+var ICON_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 8.1 5c1.6 0 3 .8 3.9 2a4.9 4.9 0 0 1 3.9-2 4.6 4.6 0 0 1 4.6 4.6c0 3.7-3.5 6.9-8.5 10.9z"/></svg>';
+var ICON_CAL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+var ICON_PIN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+
+/* --- 3 distinct action buttons --- */
+function applyBtnHTML(ev, block){
+  if(ev.status==="closed") return '<span class="btn btn-apply disabled' + (block?" btn-block":"") + '">受付は終了しました</span>';
+  return '<a class="btn btn-apply' + (block?" btn-block":"") + '" href="#" data-action="official" data-id="' + ev.id + '">' + ICON_EXT + '公式応募ページへ</a>';
+}
+function appliedBtnHTML(ev){
+  var on = !!state.applied[ev.id];
+  if(ev.status==="closed" && !on) return "";
+  return '<button class="btn btn-applied' + (on?" is-on":"") + '" data-action="toggle-applied" data-id="' + ev.id + '">' + (on ? ICON_CHECK + "応募済み" : "応募済みにする") + '</button>';
+}
+function interestBtnHTML(ev){
+  var on = !!state.interested[ev.id];
+  return '<button class="btn btn-interest' + (on?" is-on":"") + '" data-action="toggle-interest" data-id="' + ev.id + '">' + ICON_BM + (on ? "気になる登録済み" : "気になる") + '</button>';
+}
+
+/* ================= Event card ================= */
+function eventCardHTML(ev){
+  var m = movie(ev.movieId);
+  return '<article class="event-card" data-open-event="' + ev.id + '" role="button" tabindex="0" aria-label="' + esc(m.title) + " " + esc(ev.kind) + 'の詳細">'
+    + posterHTML(m, "poster-w")
+    + '<div class="event-card-main">'
+    +   '<div class="event-card-top">' + badgeHTML(ev) + '<span class="tag tag-dark">' + esc(ev.kind) + '</span>' + (ev.stage ? '<span class="tag">舞台挨拶あり</span>' : '') + '</div>'
+    +   '<h3 class="event-title">' + esc(m.title) + '</h3>'
+    +   '<div>' + deadlineHTML(ev) + '</div>'
+    +   '<div class="event-meta"><span>' + ICON_CAL + esc(ev.eventDate) + '</span><span>' + ICON_PIN + esc(ev.venue) + '</span></div>'
+    +   '<div class="event-tags">' + feeTag(ev) + '<span class="tag">' + esc(ev.method) + '</span><span class="tag">窓口：' + esc(ev.window) + '</span></div>'
+    +   '<div class="event-actions">' + appliedBtnHTML(ev) + interestBtnHTML(ev) + '</div>'
+    + '</div>'
+    + '<span class="chev" aria-hidden="true">›</span>'
+    + '</article>';
+}
+
+function miniCardHTML(m, caption){
+  return '<button class="mini-card" data-open-movie="' + m.id + '">' + posterHTML(m, "")
+    + '<h3>' + esc(m.title) + '</h3><p>' + esc(caption) + '</p></button>';
+}
+
+/* ================= Render: home ================= */
+function renderHome(){
+  var urgent = EVENTS.filter(function(e){ return e.status==="soon"; });
+  var fresh = EVENTS.filter(function(e){ return e.status!=="closed"; }).slice(0,4);
+  $("#home-urgent").innerHTML = urgent.map(eventCardHTML).join("");
+  $("#home-new").innerHTML = fresh.map(eventCardHTML).join("");
+  $("#home-stream").innerHTML = STREAMING.map(function(s){
+    return miniCardHTML(movie(s.movieId), s.start.replace("配信開始","") + "〜 " + s.service);
+  }).join("");
+  var soon = ["katsujin","tobira","hidamari","vote","unicorn"].map(function(id){
+    var m = movie(id); return miniCardHTML(m, m.year);
+  }).join("");
+  $("#home-soon").innerHTML = soon;
+}
+
+/* ================= Render: list ================= */
+function filteredEvents(){
+  var list = EVENTS.slice();
+  if(currentFilter==="open") list = list.filter(function(e){ return e.status==="open"; });
+  if(currentFilter==="soon") list = list.filter(function(e){ return e.status==="soon"; });
+  if(currentFilter==="free") list = list.filter(function(e){ return e.fee.indexOf("無料")===0 && e.status!=="closed"; });
+  if(currentFilter==="online") list = list.filter(function(e){ return e.online && e.status!=="closed"; });
+  if(currentFilter==="stage") list = list.filter(function(e){ return e.stage && e.status!=="closed"; });
+  if(currentFilter==="closed") list = list.filter(function(e){ return e.status==="closed"; });
+  var sort = $("#list-sort").value;
+  list.sort(function(a,b){
+    if(sort==="new") return EVENTS.indexOf(b) - EVENTS.indexOf(a);
+    var da = a.status==="closed" ? 9999 : a.daysLeft, db = b.status==="closed" ? 9999 : b.daysLeft;
+    return da - db;
+  });
+  return list;
+}
+function renderList(){
+  var list = filteredEvents();
+  $("#list-all").innerHTML = list.map(eventCardHTML).join("");
+  $("#list-count").textContent = list.length + "件の窓口を表示中";
+  $("#list-empty").style.display = list.length ? "none" : "block";
+}
+
+/* ================= Render: watch streaming ================= */
+function renderWatch(){
+  $("#watch-stream").innerHTML = STREAMING.map(function(s){
+    var m = movie(s.movieId);
+    return '<article class="event-card" data-open-movie="' + m.id + '" role="button" tabindex="0">'
+      + posterHTML(m, "poster-w")
+      + '<div class="event-card-main">'
+      + '<div class="event-card-top"><span class="badge badge-open">配信開始日 確定</span><span class="tag">' + esc(s.note) + '</span></div>'
+      + '<h3 class="event-title">' + esc(m.title) + '</h3>'
+      + '<div class="event-meta"><span>' + ICON_CAL + esc(s.start) + '</span><span>対応サービス：' + esc(s.service) + '</span></div>'
+      + '<div class="event-actions"><button class="btn btn-interest" data-action="open-movie" data-id="' + m.id + '">作品ページを見る</button></div>'
+      + '</div><span class="chev" aria-hidden="true">›</span></article>';
+  }).join("");
+}
+
+/* ================= Render: event detail ================= */
+function renderEventDetail(ev){
+  var m = movie(ev.movieId);
+  var rows = [
+    ["応募締切", esc(ev.deadline)],
+    ["開催日時", esc(ev.eventDate)],
+    ["会場", esc(ev.venue)],
+    ["募集人数", esc(ev.seats)],
+    ["参加費", esc(ev.fee)],
+    ["応募方法", esc(ev.method)],
+    ["応募の手間", esc(ev.effort)],
+    ["応募窓口", esc(ev.window)]
+  ].map(function(r){ return "<tr><th>" + r[0] + "</th><td>" + r[1] + "</td></tr>"; }).join("");
+  var cd = "";
+  if(ev.status==="soon"){
+    cd = '<div class="countdown"><b>' + (ev.daysLeft===0 ? "本日締切" : "あと" + ev.daysLeft + "日") + '</b><span>締切は ' + esc(ev.deadline) + ' です。応募は公式ページから行ってください。</span></div>';
+  } else if(ev.status==="open"){
+    cd = '<div class="countdown" style="background:var(--green-bg);border-color:#bfe0cd"><b style="color:var(--green)">あと' + ev.daysLeft + '日</b><span style="color:#33523f">締切は ' + esc(ev.deadline) + ' です。</span></div>';
+  }
+  $("#event-detail").innerHTML =
+    '<div class="detail-hero">'
+    + posterHTML(m, "poster-lg")
+    + '<div class="detail-hero-main">'
+    +   '<div class="event-card-top">' + badgeHTML(ev) + '<span class="tag tag-dark">' + esc(ev.kind) + '</span>' + (ev.stage ? '<span class="tag">舞台挨拶あり</span>' : '') + '</div>'
+    +   '<h1>' + esc(m.title) + '</h1>'
+    +   '<div class="en">' + esc(m.en) + ' ／ ' + esc(m.genre) + ' ／ ' + esc(m.year) + '</div>'
+    +   cd
+    +   '<div class="action-stack">'
+    +     applyBtnHTML(ev, false)
+    +     '<div class="action-row">' + appliedBtnHTML(ev) + interestBtnHTML(ev) + '</div>'
+    +   '</div>'
+    +   '<p class="action-note">「公式応募ページへ」が実際の応募です。「応募済みにする」は自分の記録用、「気になる」は締切チェック用で、役割が異なります。</p>'
+    + '</div></div>'
+    + '<div class="section"><div class="section-head"><h2>応募条件・詳細</h2></div>'
+    + '<div class="panel"><table class="fact-table">' + rows + '</table></div>'
+    + (ev.note ? '<div class="proto-note" style="margin-top:12px"><b>注意</b><span>' + esc(ev.note) + '</span></div>' : '')
+    + '<p class="source-line">出典：' + esc(ev.source) + '（' + esc(ev.checked) + '）<br>※ プロトタイプのため、リンク先はダミーです。確認できていない情報は掲載しない設計です。</p>'
+    + '</div>'
+    + '<div class="section"><div class="section-head"><h2>この作品について</h2><a class="more" href="#" data-action="open-movie" data-id="' + m.id + '">映画詳細を見る ›</a></div>'
+    + '<div class="panel panel-pad"><p style="margin:0">' + esc(m.synopsis) + '</p></div></div>';
+}
+
+/* ================= Render: movie detail ================= */
+function renderMovieDetail(m){
+  var windows = EVENTS.filter(function(e){ return e.movieId===m.id; });
+  var favOn = !!state.favorites[m.id];
+  var stream = STREAMING.filter(function(s){ return s.movieId===m.id; });
+  var streamHTML = "";
+  if(stream.length){
+    streamHTML = '<div class="section"><div class="section-head"><h2>配信で観る</h2><span class="sub">' + esc(stream[0].start) + '</span></div>'
+      + '<div class="panel panel-pad"><div class="stream-row">'
+      + stream[0].service.split(" / ").map(function(sv){ return '<span class="stream-chip">' + esc(sv) + ' <small>見放題</small></span>'; }).join("")
+      + '</div><p class="pr-note">配信開始日が公式に確認できた作品のみ表示しています。</p></div></div>';
+  }
+  $("#movie-detail").innerHTML =
+    '<div class="detail-hero">'
+    + posterHTML(m, "poster-lg")
+    + '<div class="detail-hero-main">'
+    +   '<div class="en">' + esc(m.en) + '</div>'
+    +   '<h1>' + esc(m.title) + '</h1>'
+    +   '<div class="event-meta" style="font-size:13px"><span>' + esc(m.genre) + '</span><span>' + esc(m.year) + '</span><span>上映時間：' + esc(m.runtime) + '</span><span>監督：' + esc(m.director) + '</span></div>'
+    +   '<p style="margin:14px 0 0;color:var(--ink-2)">' + esc(m.synopsis) + '</p>'
+    +   '<div class="action-stack"><button class="btn btn-fav btn-lg' + (favOn?" is-on":"") + '" data-action="toggle-fav" data-id="' + m.id + '">' + ICON_HEART + (favOn ? "お気に入り登録済み" : "映画をお気に入りに追加") + '</button></div>'
+    +   '<p class="action-note">お気に入りは「作品」への登録です。試写会ごとの「気になる」とは別に管理されます。</p>'
+    + '</div></div>'
+    + '<div class="section"><div class="section-head"><h2>この作品の試写会・応募窓口</h2><span class="sub">' + windows.length + '件</span></div>'
+    + (windows.length ? windows.map(function(ev){
+        return '<div class="window-card"><div class="event-card-top">' + badgeHTML(ev) + '<span class="tag tag-dark">' + esc(ev.kind) + '</span></div>'
+          + '<h3>' + esc(ev.window) + '</h3>'
+          + '<div class="w-meta">' + deadlineHTML(ev) + ' ／ ' + esc(ev.fee) + ' ／ ' + esc(ev.method) + '</div>'
+          + '<div class="action-row">' + applyBtnHTML(ev, false) + appliedBtnHTML(ev) + interestBtnHTML(ev) + '</div></div>';
+      }).join("") : '<div class="empty"><b>現在受付中の窓口はありません</b><p>新しい窓口が確認でき次第、ここに表示されます。</p></div>')
+    + '</div>'
+    + streamHTML;
+}
+
+/* ================= Render: mylist ================= */
+function renderMylist(){
+  var intList = EVENTS.filter(function(e){ return state.interested[e.id]; });
+  var appList = EVENTS.filter(function(e){ return state.applied[e.id]; });
+  var favList = Object.keys(state.favorites).filter(function(k){ return state.favorites[k]; }).map(movie);
+  $("#mylist-interested").innerHTML = intList.map(eventCardHTML).join("");
+  $("#mylist-applied").innerHTML = appList.map(eventCardHTML).join("");
+  $("#mylist-favorites").innerHTML = favList.map(function(m){
+    var wins = EVENTS.filter(function(e){ return e.movieId===m.id && e.status!=="closed"; }).length;
+    return '<article class="event-card" data-open-movie="' + m.id + '" role="button" tabindex="0">'
+      + posterHTML(m, "poster-w")
+      + '<div class="event-card-main"><div class="event-card-top"><span class="badge badge-open">お気に入り映画</span></div>'
+      + '<h3 class="event-title">' + esc(m.title) + '</h3>'
+      + '<div class="event-meta"><span>' + esc(m.genre) + '</span><span>' + esc(m.year) + '</span><span>受付中の窓口：' + wins + '件</span></div>'
+      + '<div class="event-actions"><button class="btn btn-fav is-on" data-action="toggle-fav" data-id="' + m.id + '">' + ICON_HEART + 'お気に入り登録済み</button></div>'
+      + '</div><span class="chev" aria-hidden="true">›</span></article>';
+  }).join("");
+  $("#empty-interested").style.display = intList.length ? "none" : "block";
+  $("#empty-applied").style.display = appList.length ? "none" : "block";
+  $("#empty-favorites").style.display = favList.length ? "none" : "block";
+  $("#cnt-interested").textContent = intList.length;
+  $("#cnt-applied").textContent = appList.length;
+  $("#cnt-favorites").textContent = favList.length;
+  var dot = $("#tab-dot");
+  var total = intList.length + appList.length;
+  dot.style.display = total ? "grid" : "none";
+  dot.textContent = total;
+}
+function renderAll(){ renderHome(); renderList(); renderWatch(); renderMylist(); if(currentEvent) renderEventDetail(currentEvent); }
+
+/* ================= Navigation ================= */
+var VIEW_OF_NAV = { home:"view-home", list:"view-list", watch:"view-watch", mylist:"view-mylist" };
+function showView(name){
+  $all(".view").forEach(function(v){ v.classList.remove("active"); });
+  $("#" + (VIEW_OF_NAV[name] || name)).classList.add("active");
+  $all("[data-nav]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-nav")===name); });
+  window.scrollTo({ top:0, behavior:"instant" in window ? "instant" : "auto" });
+}
+function openEvent(id){ currentEvent = eventById(id); if(!currentEvent) return; renderEventDetail(currentEvent); showView("view-event"); $all("[data-nav]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-nav")==="list"); }); }
+function openMovie(id){ var m = movie(id); if(!m) return; renderMovieDetail(m); showView("view-movie"); }
+
+/* ================= Events (delegation) ================= */
+document.addEventListener("click", function(e){
+  var nav = e.target.closest("[data-nav]");
+  if(nav){ showView(nav.getAttribute("data-nav")); return; }
+  var goto = e.target.closest("[data-goto]");
+  if(goto){ e.preventDefault(); showView(goto.getAttribute("data-goto")); return; }
+  var act = e.target.closest("[data-action]");
+  if(act){
+    var a = act.getAttribute("data-action"), id = act.getAttribute("data-id");
+    if(a==="toggle-interest"){ state.interested[id] = !state.interested[id]; renderAll(); if($("#view-event").classList.contains("active") && currentEvent) renderEventDetail(currentEvent); return; }
+    if(a==="toggle-applied"){ state.applied[id] = !state.applied[id]; renderAll(); if($("#view-event").classList.contains("active") && currentEvent) renderEventDetail(currentEvent); return; }
+    if(a==="toggle-fav"){ state.favorites[id] = !state.favorites[id]; renderAll(); renderMovieDetail(movie(id)); return; }
+    if(a==="open-movie"){ e.preventDefault(); openMovie(id); return; }
+    if(a==="official"){ e.preventDefault(); act.textContent = ""; act.innerHTML = ICON_CHECK + "公式ページはプロトタイプでは開きません"; setTimeout(renderAll, 1600); return; }
+  }
+  var segBtn = e.target.closest("[data-seg]");
+  if(segBtn){
+    currentSeg = segBtn.getAttribute("data-seg");
+    $all("[data-seg]").forEach(function(b){ b.classList.toggle("active", b===segBtn); });
+    ["interested","applied","favorites"].forEach(function(k){ $("#seg-" + k).style.display = k===currentSeg ? "block" : "none"; });
+    return;
+  }
+  var chip = e.target.closest("[data-filter]");
+  if(chip){
+    currentFilter = chip.getAttribute("data-filter");
+    $all("#list-chips .chip").forEach(function(c){ c.classList.toggle("active", c===chip); });
+    renderList(); return;
+  }
+  var om = e.target.closest("[data-open-movie]");
+  if(om){ openMovie(om.getAttribute("data-open-movie")); return; }
+  var card = e.target.closest("[data-open-event]");
+  if(card){ openEvent(card.getAttribute("data-open-event")); return; }
+});
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Enter" && e.key!==" ") return;
+  var card = e.target.closest ? e.target.closest("[data-open-event],[data-open-movie]") : null;
+  if(card){ e.preventDefault(); if(card.hasAttribute("data-open-event")) openEvent(card.getAttribute("data-open-event")); else openMovie(card.getAttribute("data-open-movie")); }
+});
+$("#list-sort").addEventListener("change", renderList);
+
+/* Seed demo state so マイリスト isn't empty on first open */
+state.interested["ev_hidamari"] = true;
+state.interested["ev_katsujin"] = true;
+state.favorites["tobira"] = true;
+
+renderAll();
+</script>
+</body>
+</html>
