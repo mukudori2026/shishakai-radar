@@ -235,6 +235,8 @@ img{max-width:100%;display:block}
 .action-row{display:flex;gap:10px}
 .action-row .btn{flex:1}
 .action-note{font-size:11.5px;color:var(--ink-3);text-align:center;margin:2px 0 0}
+.screening-group-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+.screening-group-head .sg-date{font-size:12.5px;color:var(--ink-3)}
 .window-card{border:1px solid var(--line);border-radius:var(--radius-s);padding:14px;margin-bottom:10px;background:var(--surface)}
 .window-card h3{margin:0 0 4px;font-size:15px}
 .window-card .w-meta{font-size:12.5px;color:var(--ink-2);margin-bottom:10px}
@@ -904,6 +906,13 @@ function renderEventDetail(ev){
 /* ================= Render: movie detail ================= */
 function renderMovieDetail(m){
   var windows = EVENTS.filter(function(e){ return e.movieId===m.id; });
+  /* 応募進捗は映画単位ではなく試写会（screeningId）単位で集計する。
+     窓口を試写会ごとにグループ化し、グループ見出しにその試写会の進捗だけを表示する */
+  var groups = [], gmap = {};
+  windows.forEach(function(ev){
+    if(!gmap[ev.screeningId]){ gmap[ev.screeningId] = []; groups.push(gmap[ev.screeningId]); }
+    gmap[ev.screeningId].push(ev);
+  });
   var favOn = !!state.favorites[m.id];
   var stream = streamsOf(m.id);
   var streamHTML = "";
@@ -924,13 +933,17 @@ function renderMovieDetail(m){
     +   '<div class="action-stack"><button class="btn btn-fav btn-lg' + (favOn?" is-on":"") + '" data-action="toggle-fav" data-id="' + m.id + '">' + ICON_HEART + (favOn ? "お気に入り登録済み" : "映画をお気に入りに追加") + '</button></div>'
     +   '<p class="action-note">お気に入りは「作品」への登録です。試写会ごとの「気になる」とは別に管理されます。</p>'
     + '</div></div>'
-    + '<div class="section"><div class="section-head"><h2>この作品の試写会・応募窓口</h2><span class="sub">' + windows.length + '件</span>' + progressHTML(m.id) + '</div>'
-    + (windows.length ? windows.map(function(ev){
-        return '<div class="window-card"><div class="event-card-top">' + badgeHTML(ev) + '<span class="tag tag-dark">' + esc(ev.kind) + '</span></div>'
-          + '<h3>' + esc(ev.window) + '</h3>'
-          + '<div class="w-meta">' + deadlineHTML(ev) + ' ／ ' + esc(ev.fee) + ' ／ ' + esc(ev.method) + '</div>'
-          + '<div class="action-row">' + applyBtnHTML(ev, false) + appliedBtnHTML(ev) + interestBtnHTML(ev) + '</div>'
-          + '<p class="source-line" style="margin-top:10px">出典：' + esc(ev.source) + '（' + esc(ev.checked) + '）</p></div>';
+    + '<div class="section"><div class="section-head"><h2>この作品の試写会・応募窓口</h2><span class="sub">' + windows.length + '件</span></div>'
+    + (windows.length ? groups.map(function(wins){
+        var head = wins[0];
+        return '<div class="screening-group-head"><span class="tag tag-dark">' + esc(head.kind) + '</span><span class="sg-date">' + esc(head.eventDate) + '</span>' + screeningProgressHTML(head.screeningId) + '</div>'
+          + wins.map(function(ev){
+            return '<div class="window-card"><div class="event-card-top">' + badgeHTML(ev) + '<span class="tag tag-dark">' + esc(ev.kind) + '</span></div>'
+              + '<h3>' + esc(ev.window) + '</h3>'
+              + '<div class="w-meta">' + deadlineHTML(ev) + ' ／ ' + esc(ev.fee) + ' ／ ' + esc(ev.method) + '</div>'
+              + '<div class="action-row">' + applyBtnHTML(ev, false) + appliedBtnHTML(ev) + interestBtnHTML(ev) + '</div>'
+              + '<p class="source-line" style="margin-top:10px">出典：' + esc(ev.source) + '（' + esc(ev.checked) + '）</p></div>';
+          }).join("");
       }).join("") : '<div class="empty"><b>現在受付中の窓口はありません</b><p>新しい窓口が確認でき次第、ここに表示されます。</p></div>')
     + '</div>'
     + streamHTML;
