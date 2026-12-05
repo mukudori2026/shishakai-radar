@@ -557,7 +557,7 @@ footer .f-brand{font-weight:900;color:var(--ink-2);font-size:13px}
   <button data-nav="list">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14M16 5v14"/></svg>
     試写会
-    <span class="dot" id="tab-dot" style="display:none">0</span>
+    <span class="dot" id="tab-dot" style="display:none"></span>
   </button>
   <button data-nav="watch">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M10 10l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
@@ -660,6 +660,17 @@ var WEEKDAYS = ["日","月","火","水","木","金","土"];
 function deadlineDate(ev){
   var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(ev.deadlineAt);
   return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+}
+/* 開催日ソート用：eventDate（表示文字列）の開始日を Date 化する。
+   年の明記がないものは締切の年を基準にし、締切月より前の月なら翌年として扱う。
+   期間表記（12月20日〜12月27日）は開始日を取る */
+function eventStartDate(ev){
+  var m = /(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(ev.eventDate);
+  if(m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = /(\d{1,2})月(\d{1,2})日/.exec(ev.eventDate);
+  var dl = deadlineDate(ev);
+  var y = dl.getFullYear() + ((+m[1] < dl.getMonth() + 1) ? 1 : 0);
+  return new Date(y, +m[1] - 1, +m[2]);
 }
 function daysLeftOf(ev){
   var now = new Date(), dl = deadlineDate(ev);
@@ -770,7 +781,7 @@ function showToast(msg, undoFn){
   $("#toast-undo").style.display = undoFn ? "" : "none";
   t.style.display = "flex";
   if(toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, 4500);
+  toastTimer = setTimeout(hideToast, 5000);
 }
 function hideToast(){
   $("#toast").style.display = "none";
@@ -829,6 +840,14 @@ function filteredEvents(){
   var sort = $("#list-sort").value;
   list.sort(function(a,b){
     if(sort==="new") return EVENTS.indexOf(b) - EVENTS.indexOf(a);
+    if(sort==="event"){
+      /* 「開催日が近い順」は締切ではなく開催日（eventDate の開始日）で比較する。
+         受付終了は締切順と同じ扱いで末尾に回す */
+      var ca = statusOf(a)==="closed" ? 1 : 0, cb = statusOf(b)==="closed" ? 1 : 0;
+      if(ca !== cb) return ca - cb;
+      var ea = eventStartDate(a) - eventStartDate(b);
+      if(ea) return ea;
+    }
     var da = statusOf(a)==="closed" ? 9999 : daysLeftOf(a), db = statusOf(b)==="closed" ? 9999 : daysLeftOf(b);
     return da - db;
   });
@@ -1005,7 +1024,7 @@ function renderMylist(){
   /* タブのバッジは応募済み件数のみ。0件なら非表示 */
   var dot = $("#tab-dot");
   dot.style.display = appList.length ? "grid" : "none";
-  dot.textContent = appList.length;
+  dot.textContent = appList.length ? appList.length : "";
 }
 function renderAll(){ renderHome(); renderList(); renderWatch(); renderMylist(); if(currentEvent) renderEventDetail(currentEvent); if(currentMovie && $("#view-movie").classList.contains("active")) renderMovieDetail(currentMovie); }
 
