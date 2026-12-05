@@ -123,6 +123,7 @@ img{max-width:100%;display:block}
 .p-front{background:linear-gradient(160deg,#3c4a3a 0%,#6b7f5e 55%,#232d22 100%)}
 .p-shinjitsu{background:linear-gradient(160deg,#26262e 0%,#55566a 60%,#17171d 100%)}
 .p-substance{background:linear-gradient(160deg,#0e3b2e 0%,#177a54 55%,#07231a 100%)}
+.p-testpaid{background:linear-gradient(160deg,#5b4a1f 0%,#9a7b2d 55%,#3a2f14 100%)}
 
 /* ---------- Badges & tags ---------- */
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;line-height:1.5;white-space:nowrap}
@@ -587,7 +588,10 @@ var MOVIES = {
   shinjitsu: { id:"shinjitsu", title:"#真相をお話しします", en:"THE TRUTH", genre:"ミステリ", cls:"p-shinjitsu", year:"劇場公開済み", runtime:"118分", director:"豊島圭介", cast:"—",
     synopsis:"生配信チャンネルで次々と明かされる「真相」。その裏側にある本当の事件とは。（あらすじはサンプル文です）" },
   substance: { id:"substance", title:"サブスタンス", en:"THE SUBSTANCE", genre:"スリラー", cls:"p-substance", year:"2025年5月公開", runtime:"141分", director:"—", cast:"—",
-    synopsis:"若さと美しさを取り戻す禁断の「物質」が、ひとりの女優の運命を狂わせていく。（あらすじはサンプル文です）" }
+    synopsis:"若さと美しさを取り戻す禁断の「物質」が、ひとりの女優の運命を狂わせていく。（あらすじはサンプル文です）" },
+  /* 【テスト用】B-5確認専用サンプル：削除する場合はこの test_paid_movie と ev_test_paid / sc_test_paid を一緒に削除すること */
+  test_paid_movie: { id:"test_paid_movie", title:"【テスト用】有料プレミア上映サンプル", en:"TEST PAID PREMIERE", genre:"テスト用", cls:"p-testpaid", year:"2027年公開予定", runtime:"100分", director:"—", cast:"—",
+    synopsis:"【テスト用】受付中の有料イベントの表示確認（B-5）のためのサンプルデータです。本番データではありません。詳細画面で「公式チケット情報を見る」が表示されることを確認するために追加しています。" }
 };
 
 /* 状態・残り日数・締切表示は deadlineAt（ISO形式）から表示時に自動計算する。
@@ -631,7 +635,12 @@ var EVENTS = [
     earlyClosed:true, earlyClosedSource:"劇場公式サイト（主催者発表：販売終了のお知らせ）",
     eventDate:"12月10日（木）19:00", venue:"都内劇場", seats:"先着順",
     fee:"有料 ¥2,500", method:"劇場サイトで購入", effort:"購入手続き", stage:true, online:true,
-    source:"劇場公式サイト", checked:"12月4日 9:00確認" }
+    source:"劇場公式サイト", checked:"12月4日 9:00確認" },
+  /* 【テスト用】B-5確認専用：受付中の有料イベント。ID ev_test_paid / screeningId sc_test_paid / movieId test_paid_movie。テスト後はこの1件を削除すれば元に戻ります */
+  { id:"ev_test_paid", movieId:"test_paid_movie", screeningId:"sc_test_paid", kind:"有料プレミア上映", window:"劇場チケット販売（テスト用）", paid:true, deadlineAt:"2027-12-31T23:59:00+09:00",
+    eventDate:"2027年1月15日（金）19:00", venue:"都内劇場（テスト用）", seats:"先着順",
+    fee:"有料 ¥3,000", method:"劇場サイトで購入", effort:"購入手続き", stage:true, online:true,
+    source:"テスト用サンプル（表示確認用）", checked:"テスト用につき確認日時なし" }
 ];
 
 /* 配信はサービス単位のレコード。type は 見放題／レンタル／購入 を区別する */
